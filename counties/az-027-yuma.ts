@@ -7,6 +7,7 @@ const TOWN = / (SAN LUIS|YUMA|SOMERTON|WELLTON|TACNA|DATELAND|GADSDEN|ROLL|MOHAW
 // so no point has to be placed on the map. Each address is one line of text, split apart here.
 export const yuma: County = {
   state: 'az',
+  stateName: 'Arizona',
   fips: '027',
   key: '27',
   name: 'Yuma County',

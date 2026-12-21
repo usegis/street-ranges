@@ -17,8 +17,9 @@ export interface Address {
 export type Properties = Record<string, unknown>
 
 export interface County {
-  // The state's two-letter abbreviation, and the county's three-digit Census (FIPS) code.
+  // The state's two-letter abbreviation and its name, and the county's three-digit Census (FIPS) code.
   state: string
+  stateName: string
   fips: string
   // The two characters that start every precinct number and name the county's folder. precinct-lookup reads the
   // first two characters of a precinct number as its county, so a county whose code needs three digits (Carson City,

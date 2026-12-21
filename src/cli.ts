@@ -4,6 +4,7 @@ import type { County } from './county.ts'
 import { readLayer, type Fetcher } from './arcgis.ts'
 import { build, type Features } from './build.ts'
 import { summarize } from './report.ts'
+import { countyPage, pageName } from './page.ts'
 import { washoe } from '../counties/nv-031-washoe.ts'
 import { yuma } from '../counties/az-027-yuma.ts'
 
@@ -33,7 +34,8 @@ for (const name of names) {
   const county = COUNTIES[name]
   const precincts = await cached(join('sources', name, 'precincts.json'), () => readLayer(county.precincts, true, fetcher), fresh)
   const addresses = await cached(join('sources', name, 'addresses.json'), () => readLayer(county.addresses, !county.addresses.precinct, fetcher), fresh)
-  const { files, entry, report } = build(county, precincts, addresses)
+  const built = build(county, precincts, addresses)
+  const { files, entry, report } = built
 
   const out = join('out', county.state, 'counties')
   rmSync(join(out, county.key), { recursive: true, force: true })
@@ -46,6 +48,10 @@ for (const name of names) {
   index[county.key] = entry
   writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n')
 
+  const page = join('out', county.state, 'docs', 'counties', pageName(county))
+  mkdirSync(dirname(page), { recursive: true })
+  writeFileSync(page, countyPage(county, built))
+
   console.log(summarize(county.name, report).join('\n'))
-  console.log(`  wrote ${files.size} files to ${join(out, county.key)}`)
+  console.log(`  wrote ${files.size} files to ${join(out, county.key)}, and its page to ${page}`)
 }

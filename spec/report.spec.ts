@@ -27,13 +27,27 @@ describe('summarize', () => {
         'Washoe County: 1,990 of 2,000 addresses placed in a precinct (99.5%)',
         '  ! 4 addresses couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.',
         '  ! 6 addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.',
-        '  ! 1 addresses are inside two outlines, so the outlines overlap. The lookup says "may be in either" there.',
-        '  ! 1 ranges name two precincts.',
-        '  ! 1 precincts have addresses but no outline, so they answer without a map: 9',
+        '  ! 1 address is inside two outlines, so the outlines overlap. The lookup says "may be in either" there.',
+        '  ! 1 range names two precincts.',
+        '  ! 1 precinct has addresses but no outline, so it answers without a map: 9',
         '  ! 14 outlines have no addresses (open land, or a number written differently): 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011 and 2 more',
-        '  ! 1 precincts are drawn in more than one piece, joined into one outline: 8',
-        '  ! 1 precinct numbers have letters, dots or dashes; check they match the ballot: 8-1',
-        '  ! 1 zipcodes have fewer than 20 addresses; they may be mostly in the next county or state: 89703 (10)'
+        '  ! 1 precinct is drawn in more than one piece, joined into one outline: 8',
+        '  ! 1 precinct number has letters, dots or dashes; check it matches the ballot: 8-1',
+        '  ! 1 zipcode has fewer than 20 addresses; it may be mostly in the next county or state: 89703 (10)'
+      ])
+    })
+  })
+
+  context('with one of each', () => {
+    beforeEach(() => {
+      report = { ...report, placed: 1998, unreadable: 1, outside: 1, unused: ['1000'] }
+    })
+
+    it('says each in the singular', () => {
+      expect(lines().slice(1)).toEqual([
+        '  ! 1 address couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.',
+        '  ! 1 address is outside every precinct outline. It may be just past the county line, or the outlines may have a gap.',
+        '  ! 1 outline has no addresses (open land, or a number written differently): 1000'
       ])
     })
   })

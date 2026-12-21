@@ -11,6 +11,7 @@ const point = (address: string, x: number, more = {}) =>
 // A made-up county with two precincts side by side, read the way a county config reads its layers.
 const COUNTY: County = {
   state: 'nv',
+  stateName: 'Nevada',
   fips: '031',
   key: '31',
   name: 'Test County',
@@ -73,6 +74,10 @@ describe('build', () => {
 
     it('counts every address placed', () => {
       expect([built.report.addresses, built.report.placed]).toEqual([23, 23])
+    })
+
+    it('lists each precinct with the zipcodes it has addresses in', () => {
+      expect(built.precincts).toEqual([['8110', ['89402']], ['8111', ['89402', '89451']]])
     })
 
     it('flags a zipcode with few addresses', () => {
