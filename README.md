@@ -121,6 +121,25 @@ We build each county ourselves from its live layers, read the report, and copy t
 next release includes them. That's why usegis/data takes no pull requests of built files: every file there comes from
 a build we ran, so we can say where it came from and refresh it later.
 
+## Converting a street extract to ranges
+
+A county on DFM's election system can export every address with its precinct (the SGMJ001 street extract). A lookup
+needs far less than that, so `convert` turns the extract into street ranges, with the same eight columns as DIMS's
+Street Detail Full report (300.11):
+
+```
+npm run convert -- SGMJ001_StreetExtract.TXT ranges.csv
+```
+
+```
+Street,Type,Direction,Zip,From,To,Side,Precinct
+LAUREL,ST,--,94025,701,799,O,44013
+```
+
+Each row is a run of house numbers on one side of a street (`O` for odd, `E` for even) in one precinct. Direction is
+the one before the name, then `--`, then the one after it. Every other column of the extract is left out. It reads
+both the tab-separated export and the comma-separated one with plain column names.
+
 ## Development
 
 ```bash
