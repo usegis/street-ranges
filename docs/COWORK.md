@@ -21,8 +21,8 @@ notes cover only what it does and how it's kept.
 - Each county is one file in `counties/`, named `<state>-<county code>-<name>.ts`, with a spec for its `read()`.
 - Built files never go in this repo (`out/` and `sources/` are ignored). usegis/data's `bin/import.sh out/<state>` copies
   a state's `counties/` and `docs/` in; that repo takes no pull requests of built files.
-- Precinct descriptions follow ca-lookup's labeler, from TIGER (#5). Places weigh by road length here, not by TIGER
-  faces, and interstates and `State Hwy` count as highways, which ca-lookup's pattern misses.
+- Precinct descriptions come from TIGER (#5): towns by the length of road in each, landmarks scored by how much of
+  each is inside the precinct. Interstates (`I- 80`) and `State Hwy` names count as highways.
 - Read only public layers, and only the fields the build uses (#2 adds a `fields` list). Nothing from a voter file
   goes in.
 - Woodie pushes, or says yes first.
