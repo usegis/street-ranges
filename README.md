@@ -30,7 +30,7 @@ add `--fresh` to download again. The files go to `out/nv/counties/`, in the layo
 | `31/shapes/index.json` | A zipcode for each precinct, for links |
 | `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
-Each build also writes the county's page, `out/nv/docs/counties/washoe.md`: how its files were built, the build's
+Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
 report, and each precinct with the zipcodes it covers, ready to publish beside the files.
 
 Point the package at that folder, wherever you serve it:

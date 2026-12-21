@@ -48,7 +48,7 @@ for (const name of names) {
   index[county.key] = entry
   writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n')
 
-  const page = join('out', county.state, 'docs', 'counties', pageName(county))
+  const page = join('out', county.state, 'docs', pageName(county))
   mkdirSync(dirname(page), { recursive: true })
   writeFileSync(page, countyPage(county, built))
 

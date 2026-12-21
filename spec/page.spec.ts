@@ -47,7 +47,7 @@ describe('countyPage', () => {
     })
 
     it('ends with links to the state\'s page and Privacy', () => {
-      expect(page()).toMatch(/\n---\n\n\[Nevada\]\(\.\.\/index\.md\) · \[Privacy\]\(\.\.\/\.\.\/privacy\.md\)\n$/)
+      expect(page()).toMatch(/\n---\n\n\[Nevada\]\(index\.md\) · \[Privacy\]\(\.\.\/privacy\.md\)\n$/)
     })
   })
 

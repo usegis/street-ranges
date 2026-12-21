@@ -10,7 +10,7 @@ const LOOKUP = 'https://usegis.org/lookup/'
 export const pageName = (county: County) => `${county.name.replace(/ County$/, '').toLowerCase().replace(/ /g, '-')}.md`
 
 // The county's page for usegis.org/data, in Markdown: how its files were built, the build's report, and its precincts.
-// It sits at docs/<state>/counties/<county>.md there, so the state's page is ../index.md and Privacy is ../../privacy.md.
+// It sits at docs/<state>/<county>.md there, beside the state's page (index.md), with Privacy at ../privacy.md.
 export function countyPage (county: County, { report, precincts }: Built): string {
   const title = `${county.name}, ${county.stateName}`
   const attributed = !!county.addresses.precinct
@@ -40,6 +40,6 @@ export function countyPage (county: County, { report, precincts }: Built): strin
     '',
     '---',
     '',
-    `[${county.stateName}](../index.md) · [Privacy](../../privacy.md)`
+    `[${county.stateName}](index.md) · [Privacy](../privacy.md)`
   ].join('\n') + '\n'
 }
