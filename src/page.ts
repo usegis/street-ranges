@@ -3,6 +3,8 @@ import type { County } from './county.ts'
 import { percent, warnings } from './report.ts'
 
 const REPO = 'https://github.com/usegis/street-ranges'
+// The lookup opens a precinct from its address: #nv-31-8110 is Washoe's 8110. California's links have no state.
+const LOOKUP = 'https://usegis.org/lookup/'
 
 // The page's file name: "Washoe County" is washoe.md, as usegis.org/data names California's county pages.
 export const pageName = (county: County) => `${county.name.replace(/ County$/, '').toLowerCase().replace(/ /g, '-')}.md`
@@ -32,9 +34,9 @@ export function countyPage (county: County, { report, precincts }: Built): strin
     '',
     '## Precincts',
     '',
-    `${title}, has ${precincts.length.toLocaleString('en-US')} precincts with addresses, each with the zipcodes it covers:`,
+    `${title}, has ${precincts.length.toLocaleString('en-US')} precincts with addresses, each linked to the lookup's map with the zipcodes it covers:`,
     '',
-    ...precincts.map(([number, zips]) => `- ${number}: ${zips.join(', ')}`),
+    ...precincts.map(([number, zips]) => `- [${number}](${LOOKUP}#${county.state}-${county.key}-${number.replace(/^0+(?=.)/, '')}): ${zips.join(', ')}`),
     '',
     '---',
     '',

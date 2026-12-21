@@ -41,8 +41,9 @@ describe('countyPage', () => {
       expect(page()).toContain('This is a demo county, built by the [street-ranges](https://github.com/usegis/street-ranges) sample build and not checked for accuracy.')
     })
 
-    it('lists each precinct with its zipcodes', () => {
-      expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each with the zipcodes it covers:\n\n- 8110: 89402\n- 8111: 89402, 89451\n')
+    it('lists each precinct with its zipcodes, linked to its place in the lookup', () => {
+      expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each linked to the lookup\'s map with the zipcodes it covers:\n\n' +
+        '- [8110](https://usegis.org/lookup/#nv-31-8110): 89402\n- [8111](https://usegis.org/lookup/#nv-31-8111): 89402, 89451\n')
     })
 
     it('ends with links to the state\'s page and Privacy', () => {
@@ -58,6 +59,13 @@ describe('countyPage', () => {
     it('says so, and counts addresses rather than points', () => {
       expect(page()).toContain('of the county\'s addresses to a precinct')
       expect(page()).toContain('the county\'s public [address list](https://example.test/addresses), each address listed with its precinct.')
+    })
+  })
+
+  context('for a precinct numbered with zeros in front', () => {
+    it('links it without them, as the lookup names it', () => {
+      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, precincts: [['037', ['85364']]] })
+      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37): 85364')
     })
   })
 
