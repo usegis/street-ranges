@@ -1,0 +1,176 @@
+import type { Polygon } from 'geojson'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { build, disclaimer, FEW, type Built, type Features } from '../src/build.ts'
+import { text, type County } from '../src/county.ts'
+
+const square = (west: number, east: number): Polygon => ({ type: 'Polygon', coordinates: [[[west, 0], [east, 0], [east, 1], [west, 1], [west, 0]]] })
+const outline = (number: string, geometry: Polygon) => ({ type: 'Feature' as const, properties: { PREC: number }, geometry })
+const point = (address: string, x: number, more = {}) =>
+  ({ type: 'Feature' as const, properties: { ADDRESS: address, ...more }, geometry: { type: 'Point' as const, coordinates: [x, 0.5] } })
+
+// A made-up county with two precincts side by side, read the way a county config reads its layers.
+const COUNTY: County = {
+  state: 'nv',
+  fips: '031',
+  key: '31',
+  name: 'Test County',
+  precincts: { url: 'https://example.test/precincts', number: (p) => text(p.PREC) },
+  addresses: {
+    url: 'https://example.test/addresses',
+    read: (p) => {
+      const line = text(p.ADDRESS).match(/^(\d+) (.+) (\d{5})$/)
+      return line ? { number: Number(line[1]), street: line[2], zip: line[3] } : undefined
+    }
+  },
+  notice: 'A demo county.'
+}
+
+describe('build', () => {
+  let county: County
+  let precincts: Features
+  let addresses: Features
+  let built: Built
+
+  const file = (path: string) => built.files.get(path)
+  const streets = (zip: string) => JSON.parse(file(`31/streets/${zip}.json`)!)
+
+  beforeEach(() => {
+    county = COUNTY
+    precincts = [outline('8110', square(0, 1)), outline('8111', square(1, 2))]
+    addresses = [point('5 State Route 28 89402', 0.5), point('7 State Route 28 89402', 0.6), point('9 State Route 28 89402', 1.5)]
+    for (let i = 0; i < FEW; i++) addresses.push(point(`${100 + 2 * i} Lakeshore Blvd 89451`, 1.5))
+  })
+
+  const run = () => { built = build(county, precincts, addresses) }
+
+  context('with address points', () => {
+    beforeEach(run)
+
+    it('places each address in the outline around it, with the street as the lookup spells it', () => {
+      expect(streets('89402')).toEqual({ 'STATE ROUTE 28': [[5, 7, '318110'], [9, 9, '318111']] })
+    })
+
+    it('writes one range to a line', () => {
+      expect(file('31/streets/89402.json')).toBe('{\n  "STATE ROUTE 28": [\n    [5, 7, "318110"],\n    [9, 9, "318111"]\n  ]\n}\n')
+    })
+
+    it('outlines each precinct in each zipcode it has addresses in', () => {
+      expect(JSON.parse(file('31/shapes/89402.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8110', '8111'])
+      expect(JSON.parse(file('31/shapes/89451.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8111'])
+    })
+
+    it('names one zipcode for each precinct, for links', () => {
+      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
+    })
+
+    it('lists the county and its zipcodes for index.json', () => {
+      expect(built.entry).toEqual({ name: 'Test County', zipcodes: ['89402', '89451'] })
+    })
+
+    it('writes the disclaimer', () => {
+      expect(file('31/DISCLAIMER.txt')).toBe(disclaimer(county))
+    })
+
+    it('counts every address placed', () => {
+      expect([built.report.addresses, built.report.placed]).toEqual([23, 23])
+    })
+
+    it('flags a zipcode with few addresses', () => {
+      expect(built.report.fewHomes).toEqual([['89402', 3]])
+    })
+  })
+
+  context('with addresses it can\'t use', () => {
+    beforeEach(() => {
+      addresses.push(point('State Route 28 89402', 0.5), point('0 State Route 28 89402', 0.5), point('11 State Route 28 89402', 5))
+      addresses.push({ type: 'Feature', properties: { ADDRESS: '13 State Route 28 89402' }, geometry: null })
+      run()
+    })
+
+    it('counts the ones it couldn\'t read', () => {
+      expect(built.report.unreadable).toBe(2)
+    })
+
+    it('counts the ones outside every outline, including one with no point', () => {
+      expect(built.report.outside).toBe(2)
+    })
+  })
+
+  context('where two outlines overlap', () => {
+    beforeEach(() => {
+      precincts.push(outline('8112', square(0.4, 0.55)))
+      run()
+    })
+
+    it('names both precincts for an address in the overlap', () => {
+      expect(streets('89402')['STATE ROUTE 28']).toContainEqual([5, 5, '318110', '318112'])
+    })
+
+    it('counts the overlap and the range naming two', () => {
+      expect([built.report.overlapping, built.report.split]).toEqual([1, 1])
+    })
+  })
+
+  context('with outlines worth a look', () => {
+    beforeEach(() => {
+      precincts.push(outline('8111', square(2, 3)), outline('8111', square(3, 4)), outline('81-13', square(5, 6)), outline('', square(7, 8)))
+      precincts.push({ type: 'Feature', properties: { PREC: '8114' }, geometry: { type: 'Point', coordinates: [9, 0] } })
+      run()
+    })
+
+    it('joins a precinct drawn in more than one piece', () => {
+      expect(JSON.parse(file('31/shapes/89451.json')!).features[0].geometry.type).toBe('MultiPolygon')
+      expect(built.report.repeated).toEqual(['8111'])
+    })
+
+    it('lists outlines with no addresses', () => {
+      expect(built.report.unused).toEqual(['81-13'])
+    })
+
+    it('lists precinct numbers with letters, dots or dashes', () => {
+      expect(built.report.unusual).toEqual(['81-13'])
+    })
+  })
+
+  context('with an attributed address layer', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, addresses: { ...COUNTY.addresses, precinct: (p) => text(p.PRECINCT) || undefined } }
+      precincts = [outline('001', square(0, 1))]
+      addresses = [
+        point('5 State Route 28 89402', 50, { PRECINCT: '001' }),
+        point('7 State Route 28 89402', 50, { PRECINCT: '002' }),
+        point('9 State Route 28 89402', 50)
+      ]
+      run()
+    })
+
+    it('takes each address\'s precinct from the county, wherever its point is', () => {
+      expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '31001'], [7, 7, '31002']])
+    })
+
+    it('counts an address with no precinct as outside', () => {
+      expect(built.report.outside).toBe(1)
+    })
+
+    it('names its outlines without the zeros in front, as the lookup does', () => {
+      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 1: '89402' })
+    })
+
+    it('lists precincts with addresses but no outline', () => {
+      expect(built.report.noOutline).toEqual(['002'])
+    })
+  })
+})
+
+describe('disclaimer', () => {
+  it('sets out the notice and the sources under headings in capitals, as the lookup\'s disclaimer page reads them', () => {
+    expect(disclaimer(COUNTY).split('\n\n')).toEqual([
+      'DATA',
+      'A demo county.',
+      'Built with the street-ranges sample build, which takes the simple approach: it has not been checked for accuracy.',
+      'SOURCES',
+      'Precinct map: https://example.test/precincts',
+      'Addresses: https://example.test/addresses\n'
+    ])
+  })
+})

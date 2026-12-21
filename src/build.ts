@@ -1,0 +1,135 @@
+import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
+import { normalizeStreet, type Index, type Streets } from 'precinct-lookup'
+import type { County, Properties } from './county.ts'
+import { isArea, PrecinctMap, rounded } from './geometry.ts'
+import { Homes, toRanges } from './ranges.ts'
+
+export type Features = Array<Feature<Geometry | null, Properties>>
+
+// A zipcode with fewer addresses than this is worth a look: it's often mostly in the next county, or a typo.
+export const FEW = 20
+
+// What the simple approach couldn't settle. None of these stop the build; they say where its answers are weakest.
+export interface Report {
+  addresses: number
+  placed: number
+  unreadable: number
+  outside: number
+  overlapping: number
+  split: number
+  noOutline: string[]
+  unused: string[]
+  repeated: string[]
+  unusual: string[]
+  fewHomes: Array<[string, number]>
+}
+
+export interface Built {
+  // Each file's path inside the state's counties/ folder, and its text.
+  files: Map<string, string>
+  entry: Index[string]
+  report: Report
+}
+
+// The outline of each precinct, by its number. A precinct drawn as two features (an island, say) becomes one.
+function outlines (county: County, features: Features, report: Report): Map<string, Polygon | MultiPolygon> {
+  const shapes = new Map<string, Polygon | MultiPolygon>()
+  for (const { properties, geometry } of features) {
+    const number = county.precincts.number(properties)
+    if (!number || !isArea(geometry)) continue
+    const before = shapes.get(number)
+    if (before && !report.repeated.includes(number)) report.repeated.push(number)
+    const parts = [before, geometry].flatMap((g) => g === undefined ? [] : g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
+    shapes.set(number, parts.length === 1 ? { type: 'Polygon', coordinates: parts[0] } : { type: 'MultiPolygon', coordinates: parts })
+  }
+  return shapes
+}
+
+// The id a precinct's outline carries: its number without the zeros in front, which is how the lookup names it.
+const shapeId = (number: string) => number.replace(/^0+(?=.)/, '')
+
+// Streets one range to a line, so a change in a county's data reads as a short diff.
+function streetsFile (streets: Streets): string {
+  const lines = Object.keys(streets).sort().map((street) =>
+    `  ${JSON.stringify(street)}: [\n${streets[street].map((range) => `    ${JSON.stringify(range).replace(/,/g, ', ')}`).join(',\n')}\n  ]`)
+  return `{\n${lines.join(',\n')}\n}\n`
+}
+
+// Turn one county's precinct outlines and addresses into the files precinct-lookup reads.
+export function build (county: County, precinctFeatures: Features, addressFeatures: Features): Built {
+  const report: Report = { addresses: addressFeatures.length, placed: 0, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+  const shapes = outlines(county, precinctFeatures, report)
+  const map = new PrecinctMap(shapes)
+  const homes = new Homes()
+  const perZip = new Map<string, number>()
+  const listed = new Set<string>()
+
+  for (const { properties, geometry } of addressFeatures) {
+    const address = county.addresses.read(properties)
+    if (!address || !address.zip || !address.street || !(address.number > 0)) {
+      report.unreadable++
+      continue
+    }
+    // An attributed layer says which precinct; otherwise the address point says where, and the outlines say which.
+    // A point inside two outlines usually means they overlap a little along a shared line. Both are kept, so the
+    // lookup answers "may be in either" there rather than guessing.
+    const precincts = county.addresses.precinct
+      ? [county.addresses.precinct(properties)].filter((p): p is string => !!p)
+      : map.precinctsAt((geometry as Point | null)?.coordinates ?? [NaN, NaN])
+    if (precincts.length === 0) {
+      report.outside++
+      continue
+    }
+    if (precincts.length > 1) report.overlapping++
+    const street = normalizeStreet(address.street)
+    for (const precinct of precincts) {
+      homes.add(address.zip, street, address.number, county.key + precinct)
+      listed.add(precinct)
+    }
+    perZip.set(address.zip, (perZip.get(address.zip) ?? 0) + 1)
+    report.placed++
+  }
+
+  const byZip = toRanges(homes)
+  const files = new Map<string, string>()
+  const zipsOf = new Map<string, Set<string>>()
+  for (const [zip, streets] of byZip) {
+    files.set(`${county.key}/streets/${zip}.json`, streetsFile(streets))
+    for (const [,, ...precincts] of Object.values(streets).flat()) {
+      for (const precinct of precincts) zipsOf.set(precinct!.slice(2), (zipsOf.get(precinct!.slice(2)) ?? new Set()).add(zip))
+    }
+    report.split += Object.values(streets).flat().filter((range) => range.length === 4).length
+  }
+
+  const drawn = [...zipsOf.keys()].filter((number) => shapes.has(number)).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
+  const featuresByZip = new Map<string, string[]>()
+  for (const number of drawn) {
+    const feature = JSON.stringify({ type: 'Feature', id: shapeId(number), properties: {}, geometry: rounded(shapes.get(number)!) })
+    for (const zip of zipsOf.get(number)!) featuresByZip.set(zip, [...(featuresByZip.get(zip) ?? []), feature])
+  }
+  for (const [zip, features] of [...featuresByZip].sort()) {
+    files.set(`${county.key}/shapes/${zip}.json`, `{"type":"FeatureCollection","features":[\n${features.join(',\n')}\n]}\n`)
+  }
+  const index = Object.fromEntries(drawn.map((number) => [shapeId(number), [...zipsOf.get(number)!].sort()[0]]))
+  files.set(`${county.key}/shapes/index.json`, JSON.stringify(index, null, 0).replace(/,/g, ',\n') + '\n')
+  files.set(`${county.key}/DISCLAIMER.txt`, disclaimer(county))
+
+  report.noOutline = [...listed].filter((number) => !shapes.has(number)).sort()
+  report.unused = [...shapes.keys()].filter((number) => !listed.has(number)).sort()
+  // Zeros in front are fine when every number has them (Yuma's 001); letters, dots and dashes are worth a look.
+  report.unusual = [...new Set([...shapes.keys(), ...listed])].filter((number) => /\D/.test(number)).sort()
+  report.fewHomes = [...perZip].filter(([, n]) => n < FEW).sort()
+  return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report }
+}
+
+// DISCLAIMER.txt in the layout the lookup's disclaimer page lays out: headings in capitals, paragraphs between blank lines.
+export function disclaimer (county: County): string {
+  return [
+    'DATA',
+    county.notice,
+    'Built with the street-ranges sample build, which takes the simple approach: it has not been checked for accuracy.',
+    'SOURCES',
+    `Precinct map: ${county.precincts.url}`,
+    `Addresses: ${county.addresses.url}`
+  ].join('\n\n') + '\n'
+}

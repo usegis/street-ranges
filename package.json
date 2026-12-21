@@ -1,0 +1,27 @@
+{
+  "name": "street-ranges",
+  "private": true,
+  "description": "A sample build that turns a county's public precinct and address layers into the files precinct-lookup reads",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node src/cli.ts",
+    "test": "vitest run --reporter=tree",
+    "lint": "eslint --fix . && tsc --noEmit",
+    "check": "eslint . && tsc --noEmit && vitest run --coverage --reporter=dot"
+  },
+  "dependencies": {
+    "precinct-lookup": "^0.5.0"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^4.1.11",
+    "eslint": "^10.12.0",
+    "neostandard": "^0.14.0",
+    "penultimate": "^0.1.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

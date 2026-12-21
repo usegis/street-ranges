@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Report } from '../src/build.ts'
+import { summarize } from '../src/report.ts'
+
+describe('summarize', () => {
+  let report: Report
+  const lines = () => summarize('Washoe County', report)
+
+  beforeEach(() => {
+    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+  })
+
+  context('when everything was placed', () => {
+    it('says so in one line', () => {
+      expect(lines()).toEqual(['Washoe County: 2,000 of 2,000 addresses placed in a precinct (100.0%)'])
+    })
+  })
+
+  context('with something to look into', () => {
+    beforeEach(() => {
+      report = { ...report, placed: 1990, unreadable: 4, outside: 6, overlapping: 1, split: 1, noOutline: ['9'], repeated: ['8'], unusual: ['8-1'], fewHomes: [['89703', 10]] }
+      report.unused = Array.from({ length: 14 }, (_, i) => String(1000 + i))
+    })
+
+    it('adds a warning for each, saying where to look', () => {
+      expect(lines()).toEqual([
+        'Washoe County: 1,990 of 2,000 addresses placed in a precinct (99.5%)',
+        '  ! 4 addresses couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.',
+        '  ! 6 addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.',
+        '  ! 1 addresses are inside two outlines, so the outlines overlap. The lookup says "may be in either" there.',
+        '  ! 1 ranges name two precincts.',
+        '  ! 1 precincts have addresses but no outline, so they answer without a map: 9',
+        '  ! 14 outlines have no addresses (open land, or a number written differently): 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011 and 2 more',
+        '  ! 1 precincts are drawn in more than one piece, joined into one outline: 8',
+        '  ! 1 precinct numbers have letters, dots or dashes; check they match the ballot: 8-1',
+        '  ! 1 zipcodes have fewer than 20 addresses; they may be mostly in the next county or state: 89703 (10)'
+      ])
+    })
+  })
+
+  context('with no addresses at all', () => {
+    beforeEach(() => {
+      report = { ...report, addresses: 0, placed: 0 }
+    })
+
+    it('says 0% rather than dividing by zero', () => {
+      expect(lines()[0]).toContain('(0.0%)')
+    })
+  })
+})
