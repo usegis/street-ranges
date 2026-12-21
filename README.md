@@ -31,7 +31,11 @@ add `--fresh` to download again. The files go to `out/nv/counties/`, in the layo
 | `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
 Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
-report, and each precinct with the zipcodes it covers, ready to publish beside the files.
+report, and each precinct with the zipcodes it covers, ready to publish beside the files. Each precinct gets a short
+description from the Census Bureau's [TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
+maps, which cover every state: its towns, then the highways, roads and lakes mostly inside it, as in "Reno, near
+Plumas St and Mt Rose St". The build downloads the county's TIGER roads and water, and its state's towns, into
+`sources/tiger/` the first time.
 
 Point the package at that folder, wherever you serve it:
 
@@ -77,7 +81,7 @@ more than one piece, and precinct numbers with letters, dots or dashes, which ma
 
 Copy one of the files in `counties/`, add it to `src/cli.ts`, and fill in:
 
-- **Its state, Census county code and two-character key.** The key starts every precinct number and names the county's
+- **Its state, the state's and county's Census codes, and a two-character key.** The key starts every precinct number and names the county's
   folder.
 - **The precinct layer,** and how to read a precinct's number from its fields.
 - **The address layer,** and how to read a house number, street and zipcode from each address's fields.

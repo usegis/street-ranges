@@ -6,6 +6,7 @@ import { countyPage, pageName } from '../src/page.ts'
 const COUNTY: County = {
   state: 'nv',
   stateName: 'Nevada',
+  stateFips: '32',
   fips: '031',
   key: '31',
   name: 'Washoe County',
@@ -23,10 +24,12 @@ describe('pageName', () => {
 describe('countyPage', () => {
   let county: County
   let report: Report
-  const page = () => countyPage(county, { files: new Map(), entry: { name: county.name, zipcodes: [] }, report, precincts: [['8110', ['89402']], ['8111', ['89402', '89451']]] } satisfies Built)
+  let descriptions: Map<string, string>
+  const page = () => countyPage(county, { files: new Map(), entry: { name: county.name, zipcodes: [] }, report, shapes: new Map(), precincts: [['8110', ['89402']], ['8111', ['89402', '89451']]] } satisfies Built, descriptions)
 
   beforeEach(() => {
     county = COUNTY
+    descriptions = new Map()
     report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
   })
 
@@ -62,9 +65,29 @@ describe('countyPage', () => {
     })
   })
 
+  context('with descriptions from TIGER', () => {
+    beforeEach(() => {
+      descriptions = new Map([['8110', 'Reno, near Plumas St and Mt Rose St']])
+    })
+
+    it('names TIGER among the sources', () => {
+      expect(page()).toContain('- **Precinct descriptions:** towns, roads and water from the Census Bureau\'s [TIGER 2026](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html) maps.\n')
+    })
+
+    it('describes each precinct that has one, with its zipcodes after', () => {
+      expect(page()).toContain('- [8110](https://usegis.org/lookup/#nv-31-8110): Reno, near Plumas St and Mt Rose St (89402)\n- [8111](https://usegis.org/lookup/#nv-31-8111): 89402, 89451\n')
+    })
+  })
+
+  context('without descriptions', () => {
+    it('leaves TIGER out of the sources', () => {
+      expect(page()).not.toContain('TIGER')
+    })
+  })
+
   context('for a precinct numbered with zeros in front', () => {
     it('links it without them, as the lookup names it', () => {
-      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, precincts: [['037', ['85364']]] })
+      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, shapes: new Map(), precincts: [['037', ['85364']]] })
       expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37): 85364')
     })
   })

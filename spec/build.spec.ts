@@ -12,6 +12,7 @@ const point = (address: string, x: number, more = {}) =>
 const COUNTY: County = {
   state: 'nv',
   stateName: 'Nevada',
+  stateFips: '32',
   fips: '031',
   key: '31',
   name: 'Test County',

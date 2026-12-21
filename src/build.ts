@@ -31,6 +31,8 @@ export interface Built {
   report: Report
   // Each precinct with addresses, in order, and the zipcodes it has addresses in.
   precincts: Array<[string, string[]]>
+  // Every precinct outline, by number, for describing the precincts.
+  shapes: Map<string, Polygon | MultiPolygon>
 }
 
 // The outline of each precinct, by its number. A precinct drawn as two features (an island, say) becomes one.
@@ -122,7 +124,7 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   report.unusual = [...new Set([...shapes.keys(), ...listed])].filter((number) => /\D/.test(number)).sort()
   report.fewHomes = [...perZip].filter(([, n]) => n < FEW).sort()
   const precincts = [...zipsOf].sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([number, zips]): [string, string[]] => [number, [...zips].sort()])
-  return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report, precincts }
+  return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report, precincts, shapes }
 }
 
 // DISCLAIMER.txt in the layout the lookup's disclaimer page lays out: headings in capitals, paragraphs between blank lines.

@@ -19,8 +19,10 @@ notes cover only what it does and how it's kept.
 - `make check` lints, type-checks and runs the specs at 100% coverage, on made-up counties with no network. Run it
   before every commit.
 - Each county is one file in `counties/`, named `<state>-<county code>-<name>.ts`, with a spec for its `read()`.
-- Built files never go in this repo (`out/` and `sources/` are ignored). Woodie copies a county's `out/<state>/counties/`
-  into usegis/data and commits it there; that repo takes no pull requests of built files.
+- Built files never go in this repo (`out/` and `sources/` are ignored). usegis/data's `bin/import.sh out/<state>` copies
+  a state's `counties/` and `docs/` in; that repo takes no pull requests of built files.
+- Precinct descriptions follow ca-lookup's labeler, from TIGER (#5). Places weigh by road length here, not by TIGER
+  faces, and interstates and `State Hwy` count as highways, which ca-lookup's pattern misses.
 - Read only public layers, and only the fields the build uses (#2 adds a `fields` list). Nothing from a voter file
   goes in.
 - Woodie pushes, or says yes first.
