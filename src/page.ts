@@ -37,12 +37,9 @@ export function countyPage (county: County, { report, precincts }: Built, descri
     '',
     '## Precincts',
     '',
-    `${title}, has ${precincts.length.toLocaleString('en-US')} precincts with addresses, each linked to the lookup's map with the zipcodes it covers:`,
+    `${title}, has ${precincts.length.toLocaleString('en-US')} precincts with addresses, each linked to the lookup's map:`,
     '',
-    ...precincts.map(([number, zips]) => {
-      const description = descriptions.get(number)
-      return `- [${number}](${LOOKUP}#${county.state}-${county.key}-${number.replace(/^0+(?=.)/, '')}): ${description ? `${description} (${zips.join(', ')})` : zips.join(', ')}`
-    }),
+    ...precincts.map((number) => `- [${number}](${LOOKUP}#${county.state}-${county.key}-${number.replace(/^0+(?=.)/, '')})${descriptions.has(number) ? `: ${descriptions.get(number)}` : ''}`),
     '',
     '---',
     '',

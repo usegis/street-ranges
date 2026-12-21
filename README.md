@@ -31,7 +31,7 @@ add `--fresh` to download again. The files go to `out/nv/counties/`, in the layo
 | `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
 Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
-report, and each precinct with the zipcodes it covers, ready to publish beside the files. Each precinct gets a short
+report, and each precinct linked to the lookup's map, ready to publish beside the files. Each precinct gets a short
 description from the Census Bureau's [TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
 maps, which cover every state: its towns, then the highways, roads and lakes mostly inside it, as in "Reno, near
 Plumas St and Mt Rose St". The build downloads the county's TIGER roads and water, and its state's towns, into
