@@ -30,6 +30,9 @@ add `--fresh` to download again. The files go to `out/nv/counties/`, in the layo
 | `31/shapes/index.json` | A zipcode for each precinct, for links |
 | `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
+Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
+report, and each precinct with the zipcodes it covers, ready to publish beside the files.
+
 Point the package at that folder, wherever you serve it:
 
 ```ts
@@ -52,7 +55,7 @@ Washoe includes the north shore of Lake Tahoe, where precinct 8110 runs along th
 
 ## What a build reports
 
-Each build ends with what the simple approach couldn't settle. Nothing here stops the build; it says where the
+Each build ends with what the simple approach couldn't settle, printed and on the county's page. Nothing here stops the build; it says where the
 answers are weakest. From Washoe:
 
 ```text

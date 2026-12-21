@@ -4,6 +4,7 @@ import { text, type County } from '../src/county.ts'
 // Its address points don't carry a precinct, so each one is placed in the precinct outline around it.
 export const washoe: County = {
   state: 'nv',
+  stateName: 'Nevada',
   fips: '031',
   key: '31',
   name: 'Washoe County',

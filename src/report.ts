@@ -3,20 +3,38 @@ import type { Report } from './build.ts'
 const MAX_LISTED = 12
 
 const list = (items: string[]) => items.length > MAX_LISTED ? `${items.slice(0, MAX_LISTED).join(', ')} and ${items.length - MAX_LISTED} more` : items.join(', ')
-const percent = (n: number, of: number) => `${(100 * n / Math.max(of, 1)).toFixed(1)}%`
+export const percent = (n: number, of: number) => `${(100 * n / Math.max(of, 1)).toFixed(1)}%`
 
 // The report as lines to print: what was built, then each warning that applies, with what to look into.
 export function summarize (name: string, report: Report): string[] {
-  const lines = [`${name}: ${report.placed.toLocaleString('en-US')} of ${report.addresses.toLocaleString('en-US')} addresses placed in a precinct (${percent(report.placed, report.addresses)})`]
-  const warn = (count: number, text: string) => { if (count > 0) lines.push(`  ! ${text}`) }
-  warn(report.unreadable, `${report.unreadable.toLocaleString('en-US')} addresses couldn't be read (no house number, street or zipcode). Check the county's read() in its config.`)
-  warn(report.outside, `${report.outside.toLocaleString('en-US')} addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.`)
-  warn(report.overlapping, `${report.overlapping.toLocaleString('en-US')} addresses are inside two outlines, so the outlines overlap. The lookup says "may be in either" there.`)
-  warn(report.split, `${report.split.toLocaleString('en-US')} ranges name two precincts.`)
-  warn(report.noOutline.length, `${report.noOutline.length} precincts have addresses but no outline, so they answer without a map: ${list(report.noOutline)}`)
-  warn(report.unused.length, `${report.unused.length} outlines have no addresses (open land, or a number written differently): ${list(report.unused)}`)
-  warn(report.repeated.length, `${report.repeated.length} precincts are drawn in more than one piece, joined into one outline: ${list(report.repeated)}`)
-  warn(report.unusual.length, `${report.unusual.length} precinct numbers have letters, dots or dashes; check they match the ballot: ${list(report.unusual)}`)
-  warn(report.fewHomes.length, `${report.fewHomes.length} zipcodes have fewer than 20 addresses; they may be mostly in the next county or state: ${list(report.fewHomes.map(([zip, n]) => `${zip} (${n})`))}`)
+  const headline = `${name}: ${report.placed.toLocaleString('en-US')} of ${report.addresses.toLocaleString('en-US')} addresses placed in a precinct (${percent(report.placed, report.addresses)})`
+  return [headline, ...warnings(report).map((warning) => `  ! ${warning}`)]
+}
+
+// Each warning that applies, as a sentence: what the simple approach couldn't settle, and what to look into.
+export function warnings (report: Report): string[] {
+  const lines: string[] = []
+  // The first form for one, the second for any other count: "1 range names", "9 ranges name".
+  const warn = (count: number, one: string, many: string) => {
+    if (count > 0) lines.push(`${count.toLocaleString('en-US')} ${count === 1 ? one : many}`)
+  }
+  warn(report.unreadable, 'address couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.',
+    'addresses couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.')
+  warn(report.outside, 'address is outside every precinct outline. It may be just past the county line, or the outlines may have a gap.',
+    'addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.')
+  warn(report.overlapping, 'address is inside two outlines, so the outlines overlap. The lookup says "may be in either" there.',
+    'addresses are inside two outlines, so the outlines overlap. The lookup says "may be in either" there.')
+  warn(report.split, 'range names two precincts.', 'ranges name two precincts.')
+  warn(report.noOutline.length, `precinct has addresses but no outline, so it answers without a map: ${list(report.noOutline)}`,
+    `precincts have addresses but no outline, so they answer without a map: ${list(report.noOutline)}`)
+  warn(report.unused.length, `outline has no addresses (open land, or a number written differently): ${list(report.unused)}`,
+    `outlines have no addresses (open land, or a number written differently): ${list(report.unused)}`)
+  warn(report.repeated.length, `precinct is drawn in more than one piece, joined into one outline: ${list(report.repeated)}`,
+    `precincts are drawn in more than one piece, joined into one outline: ${list(report.repeated)}`)
+  warn(report.unusual.length, `precinct number has letters, dots or dashes; check it matches the ballot: ${list(report.unusual)}`,
+    `precinct numbers have letters, dots or dashes; check they match the ballot: ${list(report.unusual)}`)
+  const few = list(report.fewHomes.map(([zip, n]) => `${zip} (${n})`))
+  warn(report.fewHomes.length, `zipcode has fewer than 20 addresses; it may be mostly in the next county or state: ${few}`,
+    `zipcodes have fewer than 20 addresses; they may be mostly in the next county or state: ${few}`)
   return lines
 }

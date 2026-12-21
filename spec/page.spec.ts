@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Built, Report } from '../src/build.ts'
+import { text, type County } from '../src/county.ts'
+import { countyPage, pageName } from '../src/page.ts'
+
+const COUNTY: County = {
+  state: 'nv',
+  stateName: 'Nevada',
+  fips: '031',
+  key: '31',
+  name: 'Washoe County',
+  precincts: { url: 'https://example.test/precincts', number: (p) => text(p.PREC) },
+  addresses: { url: 'https://example.test/addresses', read: () => undefined },
+  notice: 'A demo county.'
+}
+
+describe('pageName', () => {
+  it('names the page for the county, lowercase with hyphens', () => {
+    expect(pageName({ ...COUNTY, name: 'Santa Cruz County' })).toBe('santa-cruz.md')
+  })
+})
+
+describe('countyPage', () => {
+  let county: County
+  let report: Report
+  const page = () => countyPage(county, { files: new Map(), entry: { name: county.name, zipcodes: [] }, report, precincts: [['8110', ['89402']], ['8111', ['89402', '89451']]] } satisfies Built)
+
+  beforeEach(() => {
+    county = COUNTY
+    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+  })
+
+  context('for a county whose address points are placed in outlines', () => {
+    it('says how many were placed, and from which layers', () => {
+      expect(page()).toContain('# Washoe County, Nevada\n\nStreet ranges are generated for Washoe County, Nevada, to match 100.0% of the county\'s address points to a precinct using these sources:\n\n' +
+        '- **Precinct map:** Washoe County\'s public [precinct map](https://example.test/precincts).\n' +
+        '- **Addresses:** the county\'s public [address points](https://example.test/addresses), each placed in the precinct outline around it.\n')
+    })
+
+    it('says it is a demo, not checked for accuracy', () => {
+      expect(page()).toContain('This is a demo county, built by the [street-ranges](https://github.com/usegis/street-ranges) sample build and not checked for accuracy.')
+    })
+
+    it('lists each precinct with its zipcodes, linked to its place in the lookup', () => {
+      expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each linked to the lookup\'s map with the zipcodes it covers:\n\n' +
+        '- [8110](https://usegis.org/lookup/#nv-31-8110): 89402\n- [8111](https://usegis.org/lookup/#nv-31-8111): 89402, 89451\n')
+    })
+
+    it('ends with links to the state\'s page and Privacy', () => {
+      expect(page()).toMatch(/\n---\n\n\[Nevada\]\(index\.md\) · \[Privacy\]\(\.\.\/privacy\.md\)\n$/)
+    })
+  })
+
+  context('for a county that lists each address with its precinct', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, addresses: { ...COUNTY.addresses, precinct: () => '8110' } }
+    })
+
+    it('says so, and counts addresses rather than points', () => {
+      expect(page()).toContain('of the county\'s addresses to a precinct')
+      expect(page()).toContain('the county\'s public [address list](https://example.test/addresses), each address listed with its precinct.')
+    })
+  })
+
+  context('for a precinct numbered with zeros in front', () => {
+    it('links it without them, as the lookup names it', () => {
+      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, precincts: [['037', ['85364']]] })
+      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37): 85364')
+    })
+  })
+
+  context('when the build found nothing to look into', () => {
+    it('says so under the build report', () => {
+      expect(page()).toContain('## Build report\n\nNothing to look into: every address was read and placed in one precinct.\n')
+    })
+  })
+
+  context('when the build has warnings', () => {
+    beforeEach(() => {
+      report = { ...report, placed: 1994, outside: 6 }
+    })
+
+    it('lists each one under the build report', () => {
+      expect(page()).toContain('## Build report\n\n- 6 addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.\n')
+    })
+  })
+})

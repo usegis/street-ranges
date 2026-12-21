@@ -29,6 +29,8 @@ export interface Built {
   files: Map<string, string>
   entry: Index[string]
   report: Report
+  // Each precinct with addresses, in order, and the zipcodes it has addresses in.
+  precincts: Array<[string, string[]]>
 }
 
 // The outline of each precinct, by its number. A precinct drawn as two features (an island, say) becomes one.
@@ -119,7 +121,8 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   // Zeros in front are fine when every number has them (Yuma's 001); letters, dots and dashes are worth a look.
   report.unusual = [...new Set([...shapes.keys(), ...listed])].filter((number) => /\D/.test(number)).sort()
   report.fewHomes = [...perZip].filter(([, n]) => n < FEW).sort()
-  return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report }
+  const precincts = [...zipsOf].sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([number, zips]): [string, string[]] => [number, [...zips].sort()])
+  return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report, precincts }
 }
 
 // DISCLAIMER.txt in the layout the lookup's disclaimer page lays out: headings in capitals, paragraphs between blank lines.
