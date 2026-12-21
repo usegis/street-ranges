@@ -8,6 +8,7 @@ const TOWN = / (SAN LUIS|YUMA|SOMERTON|WELLTON|TACNA|DATELAND|GADSDEN|ROLL|MOHAW
 export const yuma: County = {
   state: 'az',
   stateName: 'Arizona',
+  stateFips: '04',
   fips: '027',
   key: '27',
   name: 'Yuma County',

@@ -5,6 +5,8 @@ import { readLayer, type Fetcher } from './arcgis.ts'
 import { build, type Features } from './build.ts'
 import { summarize } from './report.ts'
 import { countyPage, pageName } from './page.ts'
+import { readLayerZip, tigerUrl } from './tiger.ts'
+import { describePrecincts } from './describe.ts'
 import { washoe } from '../counties/nv-031-washoe.ts'
 import { yuma } from '../counties/az-027-yuma.ts'
 
@@ -21,6 +23,20 @@ async function cached (path: string, load: () => Promise<Features>, fresh: boole
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, JSON.stringify(features))
   return features
+}
+
+// A TIGER layer's zip from sources/tiger/, or from the Census Bureau the first time, saved for next time.
+async function tiger (layer: Parameters<typeof tigerUrl>[0], code: string) {
+  const url = tigerUrl(layer, code)
+  const path = join('sources', 'tiger', url.split('/').at(-1)!)
+  if (!existsSync(path)) {
+    console.log(`  downloading ${path}`)
+    const reply = await fetcher(url)
+    if (!reply.ok) throw new Error(`${reply.status} from ${url}`)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, Buffer.from(await reply.arrayBuffer()))
+  }
+  return readLayerZip(readFileSync(path))
 }
 
 const names = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
@@ -50,7 +66,9 @@ for (const name of names) {
 
   const page = join('out', county.state, 'docs', pageName(county))
   mkdirSync(dirname(page), { recursive: true })
-  writeFileSync(page, countyPage(county, built))
+  const code = county.stateFips + county.fips
+  const descriptions = describePrecincts(built.shapes, { places: await tiger('place', county.stateFips), roads: await tiger('roads', code), water: await tiger('areawater', code) })
+  writeFileSync(page, countyPage(county, built, descriptions))
 
   console.log(summarize(county.name, report).join('\n'))
   console.log(`  wrote ${files.size} files to ${join(out, county.key)}, and its page to ${page}`)

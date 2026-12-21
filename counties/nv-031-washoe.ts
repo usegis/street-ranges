@@ -5,6 +5,7 @@ import { text, type County } from '../src/county.ts'
 export const washoe: County = {
   state: 'nv',
   stateName: 'Nevada',
+  stateFips: '32',
   fips: '031',
   key: '31',
   name: 'Washoe County',
