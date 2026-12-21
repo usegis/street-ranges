@@ -100,6 +100,20 @@ them county by county; this one reports them and moves on.
 - **County codes with three digits:** precinct-lookup reads the first two characters of a precinct number as the
   county, so a county like Carson City, Nevada (510) can't be built yet.
 
+## Contributing a county
+
+To have a county published in [usegis/data](https://github.com/usegis/data), send a pull request here with:
+
+- **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`, and its line
+  in `src/cli.ts`.
+- **A spec for its `read()`,** with an address or two as the county writes them, in `spec/counties.spec.ts`.
+- **The county's own terms** in its notice, if it publishes any.
+- **The build's report,** pasted into the pull request.
+
+We build each county ourselves from its live layers, read the report, and copy the files into usegis/data, where the
+next release includes them. That's why usegis/data takes no pull requests of built files: every file there comes from
+a build we ran, so we can say where it came from and refresh it later.
+
 ## Development
 
 ```bash
