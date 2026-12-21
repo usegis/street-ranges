@@ -29,8 +29,8 @@ export interface Built {
   files: Map<string, string>
   entry: Index[string]
   report: Report
-  // Each precinct with addresses, in order, and the zipcodes it has addresses in.
-  precincts: Array<[string, string[]]>
+  // Each precinct with addresses, in order.
+  precincts: string[]
   // Every precinct outline, by number, for describing the precincts.
   shapes: Map<string, Polygon | MultiPolygon>
 }
@@ -123,7 +123,7 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   // Zeros in front are fine when every number has them (Yuma's 001); letters, dots and dashes are worth a look.
   report.unusual = [...new Set([...shapes.keys(), ...listed])].filter((number) => /\D/.test(number)).sort()
   report.fewHomes = [...perZip].filter(([, n]) => n < FEW).sort()
-  const precincts = [...zipsOf].sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([number, zips]): [string, string[]] => [number, [...zips].sort()])
+  const precincts = [...zipsOf.keys()].sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
   return { files, entry: { name: county.name, zipcodes: [...byZip.keys()].sort() }, report, precincts, shapes }
 }
 

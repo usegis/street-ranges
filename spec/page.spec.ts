@@ -25,7 +25,7 @@ describe('countyPage', () => {
   let county: County
   let report: Report
   let descriptions: Map<string, string>
-  const page = () => countyPage(county, { files: new Map(), entry: { name: county.name, zipcodes: [] }, report, shapes: new Map(), precincts: [['8110', ['89402']], ['8111', ['89402', '89451']]] } satisfies Built, descriptions)
+  const page = () => countyPage(county, { files: new Map(), entry: { name: county.name, zipcodes: [] }, report, shapes: new Map(), precincts: ['8110', '8111'] } satisfies Built, descriptions)
 
   beforeEach(() => {
     county = COUNTY
@@ -44,9 +44,9 @@ describe('countyPage', () => {
       expect(page()).toContain('This is a demo county, built by the [street-ranges](https://github.com/usegis/street-ranges) sample build and not checked for accuracy.')
     })
 
-    it('lists each precinct with its zipcodes, linked to its place in the lookup', () => {
-      expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each linked to the lookup\'s map with the zipcodes it covers:\n\n' +
-        '- [8110](https://usegis.org/lookup/#nv-31-8110): 89402\n- [8111](https://usegis.org/lookup/#nv-31-8111): 89402, 89451\n')
+    it('lists each precinct, linked to its place in the lookup', () => {
+      expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each linked to the lookup\'s map:\n\n' +
+        '- [8110](https://usegis.org/lookup/#nv-31-8110)\n- [8111](https://usegis.org/lookup/#nv-31-8111)\n')
     })
 
     it('ends with links to the state\'s page and Privacy', () => {
@@ -74,8 +74,8 @@ describe('countyPage', () => {
       expect(page()).toContain('- **Precinct descriptions:** towns, roads and water from the Census Bureau\'s [TIGER 2026](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html) maps.\n')
     })
 
-    it('describes each precinct that has one, with its zipcodes after', () => {
-      expect(page()).toContain('- [8110](https://usegis.org/lookup/#nv-31-8110): Reno, near Plumas St and Mt Rose St (89402)\n- [8111](https://usegis.org/lookup/#nv-31-8111): 89402, 89451\n')
+    it('describes each precinct that has one', () => {
+      expect(page()).toContain('- [8110](https://usegis.org/lookup/#nv-31-8110): Reno, near Plumas St and Mt Rose St\n- [8111](https://usegis.org/lookup/#nv-31-8111)\n')
     })
   })
 
@@ -87,8 +87,8 @@ describe('countyPage', () => {
 
   context('for a precinct numbered with zeros in front', () => {
     it('links it without them, as the lookup names it', () => {
-      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, shapes: new Map(), precincts: [['037', ['85364']]] })
-      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37): 85364')
+      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, shapes: new Map(), precincts: ['037'] })
+      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37)')
     })
   })
 

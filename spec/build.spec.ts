@@ -78,7 +78,7 @@ describe('build', () => {
     })
 
     it('lists each precinct with the zipcodes it has addresses in', () => {
-      expect(built.precincts).toEqual([['8110', ['89402']], ['8111', ['89402', '89451']]])
+      expect(built.precincts).toEqual(['8110', '8111'])
     })
 
     it('flags a zipcode with few addresses', () => {
