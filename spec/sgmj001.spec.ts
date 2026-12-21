@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { justBeforeEach } from 'penultimate'
+import { HEADER, readExtract, toCsv } from '../src/sgmj001.ts'
+
+// A made-up county's extract, in DFM's own tab-separated layout: one line per address.
+const DFM = ['sPreDir', 'szStreetName', 'sStreetSuffix', 'sPostDir', 'lHouseNumLo', 'sZip', 'sPrecinctID', 'szAddrTypeDesc']
+const line = (...values: string[]) => values.join('\t')
+
+describe('converting a street extract to ranges', () => {
+  let lines: string[]
+  let csv: string
+  const rows = () => csv.trim().split('\n').slice(1)
+
+  beforeEach(() => {
+    lines = [
+      line(...DFM),
+      line('', 'Juniper', 'Ln  ', '', '101', '95999', '1001  ', 'Valid Residence'),
+      line('', 'Juniper', 'Ln  ', '', '103', '95999-1234', '1001  '),
+      line('', 'Juniper', 'Ln  ', '', '102', '95999', '1002  ', 'Valid Residence')
+    ]
+  })
+
+  justBeforeEach(() => { csv = toCsv(readExtract(lines.join('\r\n'))) })
+
+  it('starts with the street detail columns', () => {
+    expect(csv.split('\n')[0]).toBe(HEADER)
+  })
+
+  it('writes a range for each side of the street, in capitals, with a five-digit zipcode, even from a short line', () => {
+    expect(rows()).toEqual(['JUNIPER,LN,--,95999,101,103,O,1001', 'JUNIPER,LN,--,95999,102,102,E,1002'])
+  })
+
+  context('with a direction before or after the name', () => {
+    beforeEach(() => {
+      lines.push(line('N', 'Pine', 'St', '', '5', '95999', '1001', 'Valid Residence'))
+      lines.push(line('', 'Civic Center', 'Dr', 'W', '7', '95999', '1001', 'Valid Residence'))
+    })
+
+    it('puts each on its side of the dashes', () => {
+      expect(rows()).toContain('PINE,ST,N--,95999,5,5,O,1001')
+      expect(rows()).toContain('CIVIC CENTER,DR,--W,95999,7,7,O,1001')
+    })
+  })
+
+  context('with lines that are not a home with a number and a precinct', () => {
+    beforeEach(() => {
+      lines.push(line('', 'Juniper', 'Ln', '', '105', '95999', '1001', 'Mail Drop'))
+      lines.push(line('', 'Juniper', 'Ln', '', '0', '95999', '1001', 'Valid Residence'))
+      lines.push(line('', 'Juniper', 'Ln', '', '', '95999', '1001', 'Valid Residence'))
+      lines.push(line('', 'Juniper', 'Ln', '', '107', '95999', '', 'Valid Residence'))
+      lines.push('')
+    })
+
+    it('leaves them out', () => {
+      expect(rows()).toEqual(['JUNIPER,LN,--,95999,101,103,O,1001', 'JUNIPER,LN,--,95999,102,102,E,1002'])
+    })
+  })
+
+  context('when the county lists an address in two precincts', () => {
+    beforeEach(() => {
+      lines.push(line('', 'Juniper', 'Ln', '', '103', '95999', '1003', 'Valid Residence'))
+      lines.push(line('', 'Juniper', 'Ln', '', '103', '95999', '1003', 'Valid Residence'))
+    })
+
+    it('writes the address once for each precinct', () => {
+      expect(rows()).toContain('JUNIPER,LN,--,95999,103,103,O,1003')
+      expect(rows()).toContain('JUNIPER,LN,--,95999,103,103,O,1001')
+    })
+  })
+
+  context('from an export with plain column names, commas and quotes', () => {
+    beforeEach(() => {
+      lines = [
+        '"PreDir","StreetName","StreetType","PostDir","HouseNumLo","Zip","PrecinctID"',
+        ',"Highway 1, Ridge",,,"200","95999","2001"',
+        ',"The ""Y""","Rd",,"9","95999","2001"'
+      ]
+    })
+
+    it('reads it the same way, quoting a name with a comma or a quote', () => {
+      expect(rows()).toEqual(['"HIGHWAY 1, RIDGE",,--,95999,200,200,E,2001', '"THE ""Y""",RD,--,95999,9,9,O,2001'])
+    })
+  })
+
+  context('from a file without the columns a range needs', () => {
+    it('says which are missing', () => {
+      expect(() => readExtract('StreetName,Zip\nJuniper,95999')).toThrow(
+        'Not a street extract: no HouseNumLo, PrecinctID, PreDir, StreetType, PostDir column')
+    })
+  })
+})
