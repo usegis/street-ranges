@@ -7,7 +7,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "build": "node src/cli.ts",
-    "convert": "node src/convert.ts",
     "test": "vitest run --reporter=tree",
     "lint": "eslint --fix . && tsc --noEmit",
     "check": "eslint . && tsc --noEmit && vitest run --coverage --reporter=dot"
