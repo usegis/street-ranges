@@ -140,6 +140,15 @@ Each row is a run of house numbers on one side of a street (`O` for odd, `E` for
 the one before the name, then `--`, then the one after it. Every other column of the extract is left out. It reads
 both the tab-separated export and the comma-separated one with plain column names.
 
+Some counties divide a precinct into portions, each with its own number on the ballot: 1010-1 and 1010-2. Add
+`--portions` to name each precinct that way:
+
+```
+npm run convert -- SGMJ001_StreetExtract.TXT ranges.csv --portions
+```
+
+Other counties fill in the portion without using it, so compare a few precincts with the county's map first.
+
 ## Development
 
 ```bash
