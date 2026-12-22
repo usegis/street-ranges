@@ -87,6 +87,19 @@ describe('converting a street extract to ranges', () => {
     })
   })
 
+  context('when a stray tab in the parcel number shifts the columns after it', () => {
+    const PARCEL = ['sPreDir', 'szStreetName', 'sStreetSuffix', 'sPostDir', 'lHouseNumLo', 'sZip', 'szParcel', 'szGISID',
+      'sPrecinctID', 'szPrecinctName']
+
+    beforeEach(() => {
+      lines = [line(...PARCEL), line('', 'Pine', 'St', '', '5', '95999', '\t999-000-001', '', '1001', 'Town A')]
+    })
+
+    it('reads the precinct from where it landed', () => {
+      expect(rows()).toEqual(['PINE,ST,--,95999,5,5,O,1001'])
+    })
+  })
+
   context('when the county lists an address in two precincts', () => {
     beforeEach(() => {
       lines.push(line('', 'Juniper', 'Ln', '', '103', '95999', '1003', 'Valid Residence'))

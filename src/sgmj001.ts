@@ -70,6 +70,9 @@ export function readExtract (text: string): Homes {
     if (!line.trim()) continue
     const values = fields(line, delimiter)
     const row = Object.fromEntries(names.map((name, i) => [name, (values[i] ?? '').trim()]))
+    // A stray tab typed into the parcel number pushes the precinct, which comes after it, one column to the right.
+    const extra = values.length - names.length
+    if (extra > 0 && !row.PrecinctID) row.PrecinctID = values[names.indexOf('PrecinctID') + extra].trim()
     if (!/^\d+$/.test(row.HouseNumLo) || Number(row.HouseNumLo) === 0 || !row.PrecinctID || NOT_HOMES.has(row.AddrTypeDesc)) continue
     const street = JSON.stringify(STREET_PARTS.map((part) => row[part].toUpperCase()))
     for (const number of houseNumbers(row)) homes.add(row.Zip.slice(0, 5), street, number, row.PrecinctID)
