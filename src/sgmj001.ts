@@ -59,23 +59,31 @@ function houseNumbers (row: Record<string, string>): number[] {
 
 // Each address in the extract, read into Homes by its zipcode, street and house number. The street is kept in its
 // four parts, so the ranges can be written back out in the same columns.
-export function readExtract (text: string): Homes {
+//
+// Some counties divide a precinct into portions with precincts of their own on the ballot, 1010-1 and 1010-2. With
+// `portions`, each precinct is named that way; other counties fill in the portion without using it, so it's a choice.
+export function readExtract (text: string, { portions = false } = {}): Homes {
   const lines = text.split(/\r?\n/)
   const delimiter = lines[0].includes('\t') ? '\t' : ','
   const names = fields(lines[0], delimiter).map(columnName)
-  const missing = ['HouseNumLo', 'Zip', 'PrecinctID', ...STREET_PARTS].filter((name) => !names.includes(name))
+  const needed = ['HouseNumLo', 'Zip', 'PrecinctID', ...STREET_PARTS, ...(portions ? ['PrecinctPortion'] : [])]
+  const missing = needed.filter((name) => !names.includes(name))
   if (missing.length) throw new Error(`Not a street extract: no ${missing.join(', ')} column`)
   const homes = new Homes()
   for (const line of lines.slice(1)) {
     if (!line.trim()) continue
     const values = fields(line, delimiter)
     const row = Object.fromEntries(names.map((name, i) => [name, (values[i] ?? '').trim()]))
-    // A stray tab typed into the parcel number pushes the precinct, which comes after it, one column to the right.
+    // A stray tab typed into the parcel number pushes the precinct and its portion, which come after it, one column to
+    // the right.
     const extra = values.length - names.length
-    if (extra > 0 && !row.PrecinctID) row.PrecinctID = values[names.indexOf('PrecinctID') + extra].trim()
+    if (extra > 0 && !row.PrecinctID) {
+      for (const name of ['PrecinctID', 'PrecinctPortion']) row[name] = values[names.indexOf(name) + extra].trim()
+    }
     if (!/^\d+$/.test(row.HouseNumLo) || Number(row.HouseNumLo) === 0 || !row.PrecinctID || NOT_HOMES.has(row.AddrTypeDesc)) continue
     const street = JSON.stringify(STREET_PARTS.map((part) => row[part].toUpperCase()))
-    for (const number of houseNumbers(row)) homes.add(row.Zip.slice(0, 5), street, number, row.PrecinctID)
+    const precinct = portions && row.PrecinctPortion ? `${row.PrecinctID}-${row.PrecinctPortion}` : row.PrecinctID
+    for (const number of houseNumbers(row)) homes.add(row.Zip.slice(0, 5), street, number, precinct)
   }
   return homes
 }

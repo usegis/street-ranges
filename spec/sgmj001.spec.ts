@@ -87,6 +87,34 @@ describe('converting a street extract to ranges', () => {
     })
   })
 
+  context('with a precinct divided into portions', () => {
+    const PORTIONS = [...DFM.slice(0, 6), 'szParcel', 'szGISID', 'sPrecinctID', 'sPrecinctPortion', 'szPrecinctName']
+
+    beforeEach(() => {
+      lines = [
+        line(...PORTIONS),
+        line('', 'Pine', 'St', '', '5', '95999', '', '', '1010', '1', 'Town A'),
+        line('', 'Pine', 'St', '', '7', '95999', '', '', '1010', '2', 'Town B'),
+        line('', 'Pine', 'St', '', '9', '95999', '\t999-000-001', '', '1010', '2', 'Town B'),
+        line('', 'Pine', 'St', '', '11', '95999', '', '', '1020', '', 'Town C')
+      ]
+    })
+
+    it('leaves the portion out', () => {
+      expect(rows()).toEqual(['PINE,ST,--,95999,5,9,O,1010', 'PINE,ST,--,95999,11,11,O,1020'])
+    })
+
+    context('when asked for portions', () => {
+      justBeforeEach(() => { csv = toCsv(readExtract(lines.join('\r\n'), { portions: true })) })
+
+      it('names each precinct with its portion, if it has one, even on a line shifted by a stray tab', () => {
+        expect(rows()).toEqual([
+          'PINE,ST,--,95999,5,5,O,1010-1', 'PINE,ST,--,95999,7,9,O,1010-2', 'PINE,ST,--,95999,11,11,O,1020'
+        ])
+      })
+    })
+  })
+
   context('when a stray tab in the parcel number shifts the columns after it', () => {
     const PARCEL = ['sPreDir', 'szStreetName', 'sStreetSuffix', 'sPostDir', 'lHouseNumLo', 'sZip', 'szParcel', 'szGISID',
       'sPrecinctID', 'szPrecinctName']
@@ -130,6 +158,10 @@ describe('converting a street extract to ranges', () => {
     it('says which are missing', () => {
       expect(() => readExtract('StreetName,Zip\nJuniper,95999')).toThrow(
         'Not a street extract: no HouseNumLo, PrecinctID, PreDir, StreetType, PostDir column')
+    })
+
+    it('says so when asked for portions it lacks', () => {
+      expect(() => readExtract(line(...DFM), { portions: true })).toThrow('Not a street extract: no PrecinctPortion column')
     })
   })
 })
