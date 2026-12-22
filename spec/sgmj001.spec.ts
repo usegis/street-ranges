@@ -56,6 +56,37 @@ describe('converting a street extract to ranges', () => {
     })
   })
 
+  context('with a row that covers a run of house numbers', () => {
+    const span = (side: string, low: string, high: string) =>
+      ['', 'Pine', 'St', '', low, '95999', '1001', 'Valid Residence', high, side].join('\t')
+
+    beforeEach(() => { lines = [line(...DFM, 'lHouseNumHi', 'sSideCode')] })
+
+    context('on one side of the street', () => {
+      beforeEach(() => { lines.push(span('O', '221', '231'), span('E', '310', '314')) })
+
+      it('writes the whole run on that side only', () => {
+        expect(rows()).toEqual(['PINE,ST,--,95999,221,231,O,1001', 'PINE,ST,--,95999,310,314,E,1001'])
+      })
+    })
+
+    context('on both sides of the street', () => {
+      beforeEach(() => { lines.push(span('B', '1', '6')) })
+
+      it('writes a range for each side', () => {
+        expect(rows()).toEqual(['PINE,ST,--,95999,1,5,O,1001', 'PINE,ST,--,95999,2,6,E,1001'])
+      })
+    })
+
+    context('when the high number is blank or zero', () => {
+      beforeEach(() => { lines.push(span('O', '7', ''), span('E', '8', '0')) })
+
+      it('reads only the low number', () => {
+        expect(rows()).toEqual(['PINE,ST,--,95999,7,7,O,1001', 'PINE,ST,--,95999,8,8,E,1001'])
+      })
+    })
+  })
+
   context('when the county lists an address in two precincts', () => {
     beforeEach(() => {
       lines.push(line('', 'Juniper', 'Ln', '', '103', '95999', '1003', 'Valid Residence'))
