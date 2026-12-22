@@ -46,6 +46,17 @@ function fields (line: string, delimiter: string): string[] {
 
 const STREET_PARTS = ['PreDir', 'StreetName', 'StreetType', 'PostDir'] as const
 
+// The house numbers one row covers. Nearly every row is a single address, but a few run from HouseNumLo to HouseNumHi,
+// on the odd side of the street (`O`), the even side (`E`) or both.
+function houseNumbers (row: Record<string, string>): number[] {
+  const low = Number(row.HouseNumLo)
+  const high = Math.max(low, Number(row.HouseNumHi) || 0)
+  const step = row.SideCode === 'O' || row.SideCode === 'E' ? 2 : 1
+  const numbers: number[] = []
+  for (let number = low; number <= high; number += step) numbers.push(number)
+  return numbers
+}
+
 // Each address in the extract, read into Homes by its zipcode, street and house number. The street is kept in its
 // four parts, so the ranges can be written back out in the same columns.
 export function readExtract (text: string): Homes {
@@ -59,10 +70,12 @@ export function readExtract (text: string): Homes {
     if (!line.trim()) continue
     const values = fields(line, delimiter)
     const row = Object.fromEntries(names.map((name, i) => [name, (values[i] ?? '').trim()]))
-    const number = Number(row.HouseNumLo)
-    if (!/^\d+$/.test(row.HouseNumLo) || number === 0 || !row.PrecinctID || NOT_HOMES.has(row.AddrTypeDesc)) continue
+    // A stray tab typed into the parcel number pushes the precinct, which comes after it, one column to the right.
+    const extra = values.length - names.length
+    if (extra > 0 && !row.PrecinctID) row.PrecinctID = values[names.indexOf('PrecinctID') + extra].trim()
+    if (!/^\d+$/.test(row.HouseNumLo) || Number(row.HouseNumLo) === 0 || !row.PrecinctID || NOT_HOMES.has(row.AddrTypeDesc)) continue
     const street = JSON.stringify(STREET_PARTS.map((part) => row[part].toUpperCase()))
-    homes.add(row.Zip.slice(0, 5), street, number, row.PrecinctID)
+    for (const number of houseNumbers(row)) homes.add(row.Zip.slice(0, 5), street, number, row.PrecinctID)
   }
   return homes
 }
