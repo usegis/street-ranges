@@ -11,7 +11,9 @@ import { countyNames, loadCounty } from './counties.ts'
 const COUNTIES = countyNames()
 const USAGE = `Usage: npm run build -- <county> [--fresh]\nCounties: ${COUNTIES.join(', ')}`
 
-const fetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'User-Agent': 'street-ranges (https://github.com/usegis/street-ranges)' } })
+// Says what's asking, so a county's server log can tell what this is and where to read about it.
+const USER_AGENT = 'street-ranges/1.0 (precinct lookup files from public GIS layers; +https://github.com/usegis/street-ranges)'
+const fetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'User-Agent': USER_AGENT } })
 
 const pause: Pause = (seconds) => new Promise((resolve) => {
   console.log(`  no answer, asking again in ${seconds} seconds`)
