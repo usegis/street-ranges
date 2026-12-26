@@ -64,6 +64,18 @@ describe('countyPage', () => {
     })
   })
 
+  context('with an attributed list from a file', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, list: { file: 'list.csv', source: 'https://example.test/downloads', read: () => undefined } }
+      report = { ...report, list: { rows: 1800, unreadable: 0, filled: 250 } }
+    })
+
+    it('puts the list before the address points that fill it in', () => {
+      expect(page()).toContain('- **Attributed list:** each address with its precinct, from the county\'s public [list](https://example.test/downloads). It answers first.\n' +
+        '- **Addresses:** the county\'s public [address points](https://example.test/addresses), filling in what the list leaves out, each placed in the precinct outline around it.\n')
+    })
+  })
+
   context('when the map could be compared', () => {
     beforeEach(() => {
       report = { ...report, compared: 1990, differ: 3 }

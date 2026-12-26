@@ -1,4 +1,4 @@
-import { text, type County } from '../src/county.ts'
+import { text, withoutUnit, type County } from '../src/county.ts'
 
 // Inyo County, California: Bishop, Lone Pine and Death Valley. The place to start, since two public layers have it all.
 // Its address layer gives each address both a location and its precinct, so the build answers with the county's own
@@ -18,10 +18,10 @@ const inyo: County = {
   addresses: {
     url: 'https://gis.inyo.gov/server/rest/services/AttributedAddresses/FeatureServer/0',
     fields: ['FULL_ADDR', 'zipcode', 'elec_prec'],
-    // "350 W MARKET ST" is house number 350 on W MARKET ST. A letter after the number (500A) is left out.
+    // "350 W MARKET ST" is house number 350 on W MARKET ST. A letter after the number (500A) is left out, and so is a unit after the street.
     read: (p) => {
       const line = text(p.FULL_ADDR).match(/^(\d+)\S* (.+)$/)
-      return line ? { number: Number(line[1]), street: line[2], zip: text(p.zipcode) } : undefined
+      return line ? { number: Number(line[1]), street: withoutUnit(line[2]), zip: text(p.zipcode) } : undefined
     },
     precinct: (p) => text(p.elec_prec) || undefined
   },

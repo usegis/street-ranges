@@ -215,6 +215,80 @@ describe('build, for an attributed layer with its points on the map', () => {
   })
 })
 
+describe('build, with an attributed list from a file', () => {
+  let rows: Array<Record<string, unknown>> | undefined
+  let built: Built
+
+  const county: County = {
+    ...COUNTY,
+    list: {
+      file: 'list.csv',
+      source: 'https://example.test/downloads',
+      read: (row) => row.NUMBER ? { number: Number(row.NUMBER), street: text(row.STREET), zip: '89402', precinct: text(row.PRECINCT) } : undefined
+    }
+  }
+  const run = () => {
+    built = build(county, [outline('1', square(0, 1)), outline('2', square(1, 2)), outline('4', square(0.2, 0.3))], [
+      point('5 Main St 89402', 0.5), point('7 Main St 89402', 0.5), point('9 Main St 89402', 1.5), point('11 Main St 89402', 1.5), point('3 Oak St 89402', 1.5), point('13 Main St 89402', 0.25)
+    ], rows)
+  }
+  const streets = () => JSON.parse(built.files.get('031/streets/89402.json')!)
+
+  beforeEach(() => {
+    rows = [
+      { NUMBER: '5', STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '9', STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '13', STREET: 'Main Street', PRECINCT: '3' },
+      { STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '15', STREET: 'Main Street', PRECINCT: '' }
+    ]
+  })
+
+  context('before anyone has saved the file', () => {
+    beforeEach(() => {
+      rows = undefined
+      run()
+    })
+
+    it('places every address on the map', () => {
+      expect(streets()['MAIN ST'].slice(0, 2)).toEqual([[5, 7, '0311'], [9, 11, '0312']])
+    })
+
+    it('leaves the list out of the report and the sources', () => {
+      expect([built.report.list, built.files.get('031/DISCLAIMER.txt')]).toEqual([undefined, disclaimer(county)])
+    })
+  })
+
+  context('with the file', () => {
+    beforeEach(run)
+
+    it('answers from the list, wherever the map puts the address', () => {
+      expect(streets()['MAIN ST']).toEqual([[5, 9, '0311'], [11, 11, '0312'], [13, 13, '0313']])
+    })
+
+    it('fills in the addresses the list leaves out from the address points', () => {
+      expect(streets()['OAK ST']).toEqual([[3, 3, '0312']])
+      expect(built.report.list).toEqual({ rows: 5, unreadable: 2, filled: 2 })
+    })
+
+    it('says where the list and the map differ', () => {
+      expect([built.report.compared, built.report.differ, built.report.differStreets]).toEqual([4, 2, [['MAIN ST 89402', 2]]])
+    })
+
+    it('counts no overlap where the list has the answer', () => {
+      expect(built.report.overlapping).toBe(0)
+    })
+
+    it('lists a precinct on the list with no outline', () => {
+      expect(built.report.noOutline).toEqual(['3'])
+    })
+
+    it('names the list\'s web page in the disclaimer', () => {
+      expect(built.files.get('031/DISCLAIMER.txt')).toContain('Attributed list: https://example.test/downloads\n')
+    })
+  })
+})
+
 describe('disclaimer', () => {
   it('sets out the notice and the sources under headings in capitals, as the lookup\'s disclaimer page reads them', () => {
     expect(disclaimer(COUNTY).split('\n\n')).toEqual([

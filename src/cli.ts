@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path'
 import { readLayer, type Fetcher, type Pause } from './arcgis.ts'
 import { build, type Features } from './build.ts'
+import { readRows } from './list.ts'
 import { summarize } from './report.ts'
 import { countyPage, pageName } from './page.ts'
 import { readLayerZip, tigerUrl } from './tiger.ts'
@@ -55,7 +56,10 @@ for (const name of names) {
   const county = await loadCounty(name)
   const precincts = await cached(join('sources', name, 'precincts.json'), () => readLayer(county.precincts, true, fetcher, pause), fresh)
   const addresses = await cached(join('sources', name, 'addresses.json'), () => readLayer(county.addresses, true, fetcher, pause), fresh)
-  const built = build(county, precincts, addresses)
+  const list = county.list && join('sources', name, county.list.file)
+  const rows = list && existsSync(list) ? readRows(readFileSync(list)) : undefined
+  if (list && !rows) console.log(`  building without an attributed list. To add it, download it from ${county.list!.source}\n  and save it as ${list}`)
+  const built = build(county, precincts, addresses, rows)
   const { files, entry, report } = built
 
   const out = join('out', county.state, 'counties')

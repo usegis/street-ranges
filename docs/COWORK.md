@@ -8,8 +8,10 @@ notes cover only what it does and how it's kept.
 
 - **The simple, readable version.** It's free to drift from the private California build in ca-lookup, which keeps
   its county-by-county fixes. The README says the California build hasn't moved to this approach yet.
-- **Demo counties, not checked for accuracy:** Washoe County, Nevada (address points placed in precinct outlines)
-  and Yuma County, Arizona (each address listed with its precinct). Their disclaimers say so.
+- **Demo counties, not checked for accuracy.** Inyo is the whole process in one step, and Monterey adds an attributed
+  list as a second step. Washoe has address points alone, and Yuma a list alone. Their disclaimers say so.
+- **California's counties are numbered 1 to 58** in usegis/data and the lookup's links, not by Census code, so Inyo and
+  Monterey have a `lookupKey` (`ca-14`, `ca-27`). Never import their built files into usegis/data's `ca/`.
 - **Code for showing, so longer comments are welcome** where they teach: what a step does, and what a county's data
   can trip up. That's the exception to the account's one-line comment rule; keep comments about the code as it is,
   not its history.

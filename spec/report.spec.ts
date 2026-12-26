@@ -34,6 +34,19 @@ describe('summarize', () => {
     })
   })
 
+  context('with an attributed list from a file', () => {
+    beforeEach(() => {
+      report = { ...report, list: { rows: 1800, unreadable: 2, filled: 250 } }
+    })
+
+    it('says what the list gave, what the address points added, and what it couldn\'t read', () => {
+      expect(lines().slice(1)).toEqual([
+        '  1,800 rows read from the attributed list. Address points filled in 250 addresses it leaves out.',
+        '  ! 2 rows of the list couldn\'t be read (no house number, street, zipcode or precinct). Check the list\'s read() in the county\'s config.'
+      ])
+    })
+  })
+
   context('with something to look into', () => {
     beforeEach(() => {
       report = { ...report, placed: 1990, unreadable: 4, outside: 6, overlapping: 1, split: 1, noOutline: ['9'], repeated: ['8'], unusual: ['8-1'], fewHomes: [['89703', 10]] }
