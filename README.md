@@ -78,9 +78,28 @@ npm run build -- ca-053-monterey
 Monterey County: 143,492 of 144,827 addresses placed in a precinct (99.1%)
 ```
 
-**Then add the list.** Download the street data from the county's
-[Voter Data and GIS Shape Files](https://www.countyofmonterey.gov/government/departments-a-h/elections/candidates/voter-data-and-gis-shape-files/)
-page, unzip it, and save `SGMJ001_Street_File.txt` in `sources/ca-053-monterey/`. Run the same command again:
+**Then fetch the list.** Many counties' sites only let a person's browser download, so this opens the county's page and
+waits while you do:
+
+```bash
+npm run fetch -- ca-053-monterey
+```
+
+On that page, download the SGMJ001 street data. The script shows its progress, checks that it's the list, and moves it
+from your Downloads folder to `sources/`:
+
+```text
+Found it: SGMJ001 Street Data.zip, 1.3 MB
+  moved to sources/ca-053-monterey/SGMJ001 Street Data.zip
+  list saved as sources/ca-053-monterey/SGMJ001_Street_File.txt, 14.8 MB
+  Git ignores sources/, so both stay on this computer.
+```
+
+It only looks at `.zip`, `.txt`, `.csv` and `.tsv` files that arrive after it starts. On a Mac it opens the page for you;
+elsewhere it shows the link. If your browser saves somewhere else, add `--downloads <folder>`. If you already have the
+file, from an email, say, name it instead: `npm run fetch -- ca-053-monterey ~/Desktop/list.zip`.
+
+**Build again,** with the same command as before:
 
 ```text
 Monterey County: 143,493 of 144,827 addresses placed in a precinct (99.1%)
@@ -106,8 +125,8 @@ list: {
 }
 ```
 
-- **The file** can be separated by commas or tabs, with a row of headings. Git ignores `sources/`, so it stays on your
-  computer. Only what `read()` returns is used.
+- **The file** can be separated by commas or tabs, with a row of headings. The fetch script saves it
+  under that name in `sources/`, which Git ignores. Only what `read()` returns is used.
 - **A row can cover a run of house numbers:** add `high`, and `side` as `'odd'` or `'even'`.
 - **For an SGMJ001 street extract,** as Monterey's is, use the ready-made `streetExtract`.
 - **If the list is a layer,** as Inyo's is, add `precinct()` to `addresses` instead.

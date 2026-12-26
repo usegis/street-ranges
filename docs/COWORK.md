@@ -24,6 +24,8 @@ notes cover only what it does and how it's kept.
 - A county's three-digit Census code is its key: it names the folder and starts each precinct number, as in
   `nv-031-8110`. The build finds each file in `counties/` by name, and stops if the codes inside don't match it.
 - Since December 2026, Yuma's server answers scripts with a bot check (403), so it can't be downloaded fresh.
+- When a county's site turns scripts away, a person downloads: `npm run fetch` opens the page, watches the downloads
+  folder and puts the list away. The sample never works around a block, and keeps one honest user agent.
 - Built files never go in this repo (`out/` and `sources/` are ignored). usegis/data's `bin/import.sh out/<state>` copies
   a state's `counties/` and `docs/` in; that repo takes no pull requests of built files.
 - Precinct descriptions come from TIGER (#5): towns by the length of road in each, landmarks scored by how much of
