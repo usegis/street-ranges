@@ -135,6 +135,30 @@ list: {
 - **For an SGMJ001 street extract,** as Monterey's is, use the ready-made `streetExtract`.
 - **If the list is a layer,** as Inyo's is, add `precinct()` to `addresses` instead.
 
+## Use road centerlines
+
+Some counties publish no address points, but their road centerlines list the house numbers on each side of every
+block. Delaware County, Pennsylvania, shows how to use them:
+
+```bash
+npm run build -- pa-045-delaware
+```
+
+The build spaces each block's house numbers evenly along the road, sets each one back on its own side, and places it
+in the precinct outline around it. The numbers are the ones a block could have, not only the houses that exist, so
+address points are the better source when a county has them.
+
+**Two towns can share an address.** There's a 220 Highland Ave, Media, PA 19063 in Middletown Township, and another in
+Upper Providence Township, about three miles away. The roads show both, so the lookup names both precincts:
+
+```ts
+const answer = await lookup('220 Highland Ave, Media, PA 19063', remoteSource('https://example.org/pa/counties/'))
+// answer.text is "This address may be in 27003002-1 or 35000001-1: Delaware County"
+```
+
+A [proposed format](https://github.com/usegis/precinct-lookup/issues/26) would let the lookup say which town each
+precinct is in.
+
 ## The demo counties
 
 None of these counties' files are checked for accuracy; they're here to show how the build works.
@@ -144,6 +168,7 @@ None of these counties' files are checked for accuracy; they're here to show how
 | [Inyo County, California](counties/ca-027-inyo.ts) | A precinct map, and 11,238 address points with precincts | The county lists each address with its precinct, and the build checks it against the map |
 | [Monterey County, California](counties/ca-053-monterey.ts) | A precinct map, 144,827 address points, and a list to download | Each point is placed in the precinct outline around it, then the list answers first |
 | [Washoe County, Nevada](counties/nv-031-washoe.ts) | A precinct map and 268,552 address points | Each point is placed in the precinct outline around it |
+| [Delaware County, Pennsylvania](counties/pa-045-delaware.ts) | A precinct map and 27,760 road centerlines with house numbers | Each house number is placed beside its road, in the precinct outline around it |
 | [Yuma County, Arizona](counties/az-027-yuma.ts) | A precinct map and an election address list | The county lists each address with its precinct |
 
 Washoe includes the north shore of Lake Tahoe, where precinct 8110 runs along the state line at Crystal Bay.
@@ -201,6 +226,8 @@ Copy one of the files in `counties/`, name it `<state>-<county code>-<name>.ts`,
 - **The address layer,** and how to read a house number, street and zipcode from each address's fields.
   If the county lists each address with its precinct, also say how to read the precinct, and the build skips
   placing points on the map.
+- **Or its road centerlines,** if it has no address points: `sides()` in place of `read()`, for the house numbers on
+  each side of a block.
 - **The fields to ask for** from each layer: every one you read, and no others.
 - **A short notice** for the disclaimer.
 
@@ -220,6 +247,7 @@ them county by county; this one reports them and moves on.
   lookup says it may be in either.
 - **A street spelled two ways,** or with a suffix people don't type. Street names go through the package's
   `normalizeStreet()`, which handles the common cases, not every county's habits.
+- **The same address in two towns** that share a zipcode. The lookup names both precincts, not which town each is in.
 - **Addresses with no zipcode,** or a zipcode that crosses a county or state line.
 - **Layers that can't page** (an older map server), or a county that publishes no layer at all, only a download.
 - **A site that turns scripts away.** Yuma's server now asks for a browser, so its first build may stop with a 403.
@@ -229,7 +257,7 @@ them county by county; this one reports them and moves on.
 To have a county published in [usegis/data](https://github.com/usegis/data), send a pull request here with:
 
 - **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`.
-- **A spec for its `read()`,** with an address or two as the county writes them, in `spec/counties.spec.ts`.
+- **A spec for its `read()` or `sides()`,** with an address or two as the county writes them, in `spec/counties.spec.ts`.
 - **The county's own terms** in its notice, if it publishes any.
 - **The build's report,** pasted into the pull request.
 

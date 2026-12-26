@@ -1,7 +1,8 @@
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import { normalizeStreet, type Index, type Streets } from 'precinct-lookup'
+import { housesAlong } from './centerlines.ts'
 import { houseNumbers, isComplete } from './list.ts'
-import type { County, Properties } from './county.ts'
+import type { Address, County, Properties } from './county.ts'
 import { isArea, PrecinctMap, rounded } from './geometry.ts'
 import { Homes, toRanges } from './ranges.ts'
 
@@ -77,7 +78,7 @@ function streetsFile (streets: Streets): string {
 
 // Turn one county's precinct outlines and addresses into the files precinct-lookup reads.
 export function build (county: County, precinctFeatures: Features, addressFeatures: Features, rows?: Iterable<Properties>): Built {
-  const report: Report = { addresses: addressFeatures.length, placed: 0, unreadable: 0, outside: 0, overlapping: 0, split: 0, compared: 0, differ: 0, differStreets: [], noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+  const report: Report = { addresses: 0, placed: 0, unreadable: 0, outside: 0, overlapping: 0, split: 0, compared: 0, differ: 0, differStreets: [], noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
   const shapes = outlines(county, precinctFeatures, report)
   const map = new PrecinctMap(shapes)
   const homes = new Homes()
@@ -108,8 +109,10 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   }
   const onList = answers(toRanges(homes), county.fips.length)
 
-  for (const { properties, geometry } of addressFeatures) {
-    const address = county.addresses.read(properties)
+  const { sides, read } = county.addresses
+  for (const { properties, geometry } of sides ? housesAlong(addressFeatures, sides) : addressFeatures) {
+    report.addresses++
+    const address = sides ? properties as Address & Properties : read?.(properties)
     if (!address || !address.zip || !address.street || !(address.number > 0)) {
       report.unreadable++
       continue
@@ -187,6 +190,6 @@ export function disclaimer (county: County, withList = false): string {
     'SOURCES',
     `Precinct map: ${county.precincts.url}`,
     ...(withList ? [`Attributed list: ${county.list!.source}`] : []),
-    `Addresses: ${county.addresses.url}`
+    `${county.addresses.sides ? 'Road centerlines' : 'Addresses'}: ${county.addresses.url}`
   ].join('\n\n') + '\n'
 }

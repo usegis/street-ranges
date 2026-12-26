@@ -86,6 +86,30 @@ describe('build', () => {
     })
   })
 
+  context('with road centerlines in place of address points', () => {
+    const road = (from: number, to: number, x: number) =>
+      ({ type: 'Feature' as const, properties: { from, to }, geometry: { type: 'LineString' as const, coordinates: [[x, 0.4], [x, 0.6]] } })
+
+    beforeEach(() => {
+      const none = { from: 0, to: 0, street: 'HIGHLAND AVE', zip: '89402' }
+      county = { ...COUNTY, addresses: { url: 'https://example.test/roads', fields: ['from', 'to'], sides: (p) => ({ left: { ...none, from: Number(p.from), to: Number(p.to), side: 'even' }, right: none }) } }
+      addresses = [road(200, 206, 0.5), road(204, 210, 1.5)]
+      run()
+    })
+
+    it('places every house number along each road, naming both precincts for a number in two towns', () => {
+      expect(streets('89402')).toEqual({ 'HIGHLAND AVE': [[200, 202, '0318110'], [204, 204, '0318110', '0318111'], [206, 206, '0318110', '0318111'], [208, 210, '0318111']] })
+    })
+
+    it('counts house numbers, not roads', () => {
+      expect([built.report.addresses, built.report.placed]).toEqual([8, 8])
+    })
+
+    it('says where they came from', () => {
+      expect(file('031/DISCLAIMER.txt')).toContain('Road centerlines: https://example.test/roads')
+    })
+  })
+
   context('with a county code that needs all three digits', () => {
     beforeEach(() => {
       county = { ...COUNTY, fips: '510' }
