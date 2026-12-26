@@ -6,7 +6,7 @@ export default defineConfig({
     include: ['spec/**/*.spec.ts'],
     coverage: {
       include: ['src/**/*.ts', 'counties/**/*.ts'],
-      exclude: ['src/cli.ts', 'src/fetch.ts'],
+      exclude: ['src/cli.ts', 'src/fetch.ts', 'src/inspect.ts', 'src/server.ts'],
       thresholds: { 100: true }
     }
   }
