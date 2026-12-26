@@ -37,5 +37,5 @@ notes cover only what it does and how it's kept.
 
 ## Waiting on
 
-- #1: a `fix()` hook, only when a county needs it.
+- #1: a data file for a county's address fixes, only when a county needs it.
 - #2: Washoe built from parcels too, compared with its address points, to show the pitfalls.
