@@ -42,6 +42,10 @@ export function streetExtract (row: Properties): Listed | undefined {
   }
 }
 
+// Whether a row was read in full: a house number, street, zipcode and precinct.
+export const isComplete = (entry: Listed | undefined): entry is Listed =>
+  !!entry && !!entry.zip && !!entry.street && !!entry.precinct && entry.number > 0
+
 // The house numbers a row covers: one, or a run of them on the odd side, the even side or both.
 export function houseNumbers ({ number, high = number, side }: Pick<Listed, 'number' | 'high' | 'side'>): number[] {
   const step = side ? 2 : 1

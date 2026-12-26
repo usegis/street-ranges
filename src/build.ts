@@ -1,6 +1,6 @@
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import { normalizeStreet, type Index, type Streets } from 'precinct-lookup'
-import { houseNumbers } from './list.ts'
+import { houseNumbers, isComplete } from './list.ts'
 import type { County, Properties } from './county.ts'
 import { isArea, PrecinctMap, rounded } from './geometry.ts'
 import { Homes, toRanges } from './ranges.ts'
@@ -99,7 +99,7 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
     for (const row of rows) {
       report.list.rows++
       const entry = county.list.read(row)
-      if (!entry || !entry.zip || !entry.street || !entry.precinct || !(entry.number > 0)) {
+      if (!isComplete(entry)) {
         report.list.unreadable++
         continue
       }

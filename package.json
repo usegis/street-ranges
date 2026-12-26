@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node src/cli.ts",
+    "fetch": "node src/fetch.ts",
     "test": "vitest run --reporter=tree",
     "lint": "eslint --fix . && tsc --noEmit",
     "check": "eslint . && tsc --noEmit && vitest run --coverage --reporter=dot"

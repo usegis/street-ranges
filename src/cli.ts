@@ -58,7 +58,7 @@ for (const name of names) {
   const addresses = await cached(join('sources', name, 'addresses.json'), () => readLayer(county.addresses, true, fetcher, pause), fresh)
   const list = county.list && join('sources', name, county.list.file)
   const rows = list && existsSync(list) ? readRows(readFileSync(list)) : undefined
-  if (list && !rows) console.log(`  building without an attributed list. To add it, download it from ${county.list!.source}\n  and save it as ${list}`)
+  if (list && !rows) console.log(`  building without the county's attributed list. To add it: npm run fetch -- ${name}`)
   const built = build(county, precincts, addresses, rows)
   const { files, entry, report } = built
 

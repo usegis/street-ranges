@@ -30,6 +30,7 @@ const monterey: County = {
   list: {
     file: 'SGMJ001_Street_File.txt',
     source: 'https://www.countyofmonterey.gov/government/departments-a-h/elections/candidates/voter-data-and-gis-shape-files/',
+    download: 'https://www.countyofmonterey.gov/home/showpublisheddocument/131909/639232710495200000',
     read: streetExtract
   },
   notice: 'A demo county, built from Monterey County\'s public precinct map, address points and street file. To be sure of your precinct, ask Monterey County Elections.'
