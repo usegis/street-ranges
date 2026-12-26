@@ -16,21 +16,21 @@ npm install
 ```
 
 ```bash
-npm run build -- nv-031-washoe
+npm run build -- ca-027-inyo
 ```
 
-The first run downloads the county's two layers into `sources/` (a minute or two for Washoe), and later runs reuse them;
-add `--fresh` to download again. The files go to `out/nv/counties/`, in the layout precinct-lookup reads:
+The first run downloads the county's two layers into `sources/` (a few seconds for Inyo), and later runs reuse them;
+add `--fresh` to download again. The files go to `out/ca/counties/`, in the layout precinct-lookup reads:
 
 | File | What it holds |
 | --- | --- |
 | `index.json` | Each county's name and zipcodes |
-| `031/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
-| `031/shapes/<zip>.json` | The outline of each precinct in that zipcode |
-| `031/shapes/index.json` | A zipcode for each precinct, for links |
-| `031/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
+| `027/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
+| `027/shapes/<zip>.json` | The outline of each precinct in that zipcode |
+| `027/shapes/index.json` | A zipcode for each precinct, for links |
+| `027/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
-Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
+Each build also writes the county's page, `out/ca/docs/inyo.md`: how its files were built, the build's
 report, and each precinct linked to the lookup's map, ready to publish beside the files. Each precinct gets a short
 description from the Census Bureau's [TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
 maps, which cover every state: its towns, then the highways, roads and lakes mostly inside it, as in "Reno, near
@@ -46,12 +46,13 @@ const answer = await lookup('5 State Route 28, Crystal Bay, NV 89402', remoteSou
 // answer.text is "8110: Washoe County"
 ```
 
-## The two demo counties
+## The demo counties
 
-Neither county's files are checked for accuracy; they're here to show how the build works.
+None of these counties' files are checked for accuracy; they're here to show how the build works.
 
 | County | Its layers | How each address gets a precinct |
 | --- | --- | --- |
+| [Inyo County, California](counties/ca-027-inyo.ts) | A precinct map, and 11,238 address points with precincts | The county lists each address with its precinct, and the build checks it against the map |
 | [Washoe County, Nevada](counties/nv-031-washoe.ts) | A precinct map and 268,552 address points | Each point is placed in the precinct outline around it |
 | [Yuma County, Arizona](counties/az-027-yuma.ts) | A precinct map and an election address list | The county lists each address with its precinct |
 

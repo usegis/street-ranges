@@ -29,7 +29,7 @@ describe('countyPage', () => {
   beforeEach(() => {
     county = COUNTY
     descriptions = new Map()
-    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, compared: 0, differ: 0, differStreets: [], noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
   })
 
   context('for a county whose address points are placed in outlines', () => {
@@ -64,6 +64,16 @@ describe('countyPage', () => {
     })
   })
 
+  context('when the map could be compared', () => {
+    beforeEach(() => {
+      report = { ...report, compared: 1990, differ: 3 }
+    })
+
+    it('says how often the two agree, first in the build report', () => {
+      expect(page()).toContain('## Build report\n\nThe county\'s list and its map agree on 1,987 of 1,990 addresses (99.8%). The list is the answer for the other 3.\n\n')
+    })
+  })
+
   context('with descriptions from TIGER', () => {
     beforeEach(() => {
       descriptions = new Map([['8110', 'Reno, near Plumas St and Mt Rose St']])
@@ -81,6 +91,16 @@ describe('countyPage', () => {
   context('without descriptions', () => {
     it('leaves TIGER out of the sources', () => {
       expect(page()).not.toContain('TIGER')
+    })
+  })
+
+  context('for a county the lookup numbers its own way', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, lookupKey: 'ca-14' }
+    })
+
+    it('links each precinct by that number', () => {
+      expect(page()).toContain('- [8110](https://usegis.org/lookup/#ca-14-8110)\n')
     })
   })
 

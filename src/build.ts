@@ -17,6 +17,11 @@ export interface Report {
   outside: number
   overlapping: number
   split: number
+  // Where the county gives an address its precinct and the map has a precinct there too: how many addresses have both,
+  // how many differ, and on which streets, most first. The county's own precinct is the answer either way.
+  compared: number
+  differ: number
+  differStreets: Array<[string, number]>
   noOutline: string[]
   unused: string[]
   repeated: string[]
@@ -61,12 +66,13 @@ function streetsFile (streets: Streets): string {
 
 // Turn one county's precinct outlines and addresses into the files precinct-lookup reads.
 export function build (county: County, precinctFeatures: Features, addressFeatures: Features): Built {
-  const report: Report = { addresses: addressFeatures.length, placed: 0, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+  const report: Report = { addresses: addressFeatures.length, placed: 0, unreadable: 0, outside: 0, overlapping: 0, split: 0, compared: 0, differ: 0, differStreets: [], noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
   const shapes = outlines(county, precinctFeatures, report)
   const map = new PrecinctMap(shapes)
   const homes = new Homes()
   const perZip = new Map<string, number>()
   const listed = new Set<string>()
+  const differing = new Map<string, number>()
 
   for (const { properties, geometry } of addressFeatures) {
     const address = county.addresses.read(properties)
@@ -74,18 +80,25 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
       report.unreadable++
       continue
     }
-    // An attributed layer says which precinct; otherwise the address point says where, and the outlines say which.
+    // An attributed layer says which precinct. Otherwise the address point says where, and the outlines say which.
     // A point inside two outlines usually means they overlap a little along a shared line. Both are kept, so the
     // lookup answers "may be in either" there rather than guessing.
-    const precincts = county.addresses.precinct
-      ? [county.addresses.precinct(properties)].filter((p): p is string => !!p)
-      : map.precinctsAt((geometry as Point | null)?.coordinates ?? [NaN, NaN])
+    const onMap = map.precinctsAt((geometry as Point | null)?.coordinates ?? [NaN, NaN])
+    const own = county.addresses.precinct?.(properties)
+    const precincts = own ? [own] : onMap
     if (precincts.length === 0) {
       report.outside++
       continue
     }
     if (precincts.length > 1) report.overlapping++
     const street = normalizeStreet(address.street)
+    if (own && onMap.length > 0) {
+      report.compared++
+      if (!onMap.includes(own)) {
+        report.differ++
+        differing.set(`${street} ${address.zip}`, (differing.get(`${street} ${address.zip}`) ?? 0) + 1)
+      }
+    }
     for (const precinct of precincts) {
       homes.add(address.zip, street, address.number, county.fips + precinct)
       listed.add(precinct)
@@ -121,6 +134,7 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   files.set(`${county.fips}/shapes/index.json`, JSON.stringify(index, null, 0).replace(/,/g, ',\n') + '\n')
   files.set(`${county.fips}/DISCLAIMER.txt`, disclaimer(county))
 
+  report.differStreets = [...differing].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
   report.noOutline = [...listed].filter((number) => !shapes.has(number)).sort()
   report.unused = [...shapes.keys()].filter((number) => !listed.has(number)).sort()
   // Zeros in front are fine when every number has them (Yuma's 001); letters, dots and dashes are worth a look.

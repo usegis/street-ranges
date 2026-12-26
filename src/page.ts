@@ -1,6 +1,6 @@
 import type { Built } from './build.ts'
 import type { County } from './county.ts'
-import { percent, warnings } from './report.ts'
+import { agreement, percent, warnings } from './report.ts'
 import { TIGER_PAGE, TIGER_YEAR } from './tiger.ts'
 
 const REPO = 'https://github.com/usegis/street-ranges'
@@ -33,13 +33,14 @@ export function countyPage (county: County, { report, precincts }: Built, descri
     '',
     '## Build report',
     '',
+    ...agreement(report).flatMap((line) => [line, '']),
     ...(found.length ? found.map((warning) => `- ${warning}`) : ['Nothing to look into: every address was read and placed in one precinct.']),
     '',
     '## Precincts',
     '',
     `${title}, has ${precincts.length.toLocaleString('en-US')} precincts with addresses, each linked to the lookup's map:`,
     '',
-    ...precincts.map((number) => `- [${number}](${LOOKUP}#${county.state}-${county.fips}-${number.replace(/^0+(?=.)/, '')})${descriptions.has(number) ? `: ${descriptions.get(number)}` : ''}`),
+    ...precincts.map((number) => `- [${number}](${LOOKUP}#${county.lookupKey ?? `${county.state}-${county.fips}`}-${number.replace(/^0+(?=.)/, '')})${descriptions.has(number) ? `: ${descriptions.get(number)}` : ''}`),
     '',
     '---',
     '',

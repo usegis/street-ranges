@@ -26,6 +26,9 @@ export interface County {
   stateFips: string
   fips: string
   name: string
+  // Its state and number in usegis.org/lookup's links, where they aren't its state and code: California's counties are
+  // numbered 1 to 58 there.
+  lookupKey?: string
   precincts: Layer & {
     // The precinct number from one outline's fields, as the county prints it.
     number: (properties: Properties) => string
@@ -34,7 +37,8 @@ export interface County {
     // One address from a feature's fields, or undefined when it can't be read (no house number, say).
     read: (properties: Properties) => Address | undefined
     // When the county lists each address with its precinct (an "attributed" address layer), the precinct from its
-    // fields. Leave it out and the build places each address point in the precinct outline around it instead.
+    // fields. Leave it out and the build places each address point in the precinct outline around it instead, as it
+    // does for an address the layer has no precinct for.
     precinct?: (properties: Properties) => string | undefined
   }
   // A sentence or two for the top of DISCLAIMER.txt: the county's own terms if it publishes any, or ours.

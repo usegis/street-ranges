@@ -54,7 +54,7 @@ const fresh = process.argv.includes('--fresh')
 for (const name of names) {
   const county = await loadCounty(name)
   const precincts = await cached(join('sources', name, 'precincts.json'), () => readLayer(county.precincts, true, fetcher, pause), fresh)
-  const addresses = await cached(join('sources', name, 'addresses.json'), () => readLayer(county.addresses, !county.addresses.precinct, fetcher, pause), fresh)
+  const addresses = await cached(join('sources', name, 'addresses.json'), () => readLayer(county.addresses, true, fetcher, pause), fresh)
   const built = build(county, precincts, addresses)
   const { files, entry, report } = built
 

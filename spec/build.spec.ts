@@ -169,6 +169,10 @@ describe('build', () => {
       expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '031001'], [7, 7, '031002']])
     })
 
+    it('has nothing to compare, with every point off the map', () => {
+      expect(built.report.compared).toBe(0)
+    })
+
     it('counts an address with no precinct as outside', () => {
       expect(built.report.outside).toBe(1)
     })
@@ -180,6 +184,34 @@ describe('build', () => {
     it('lists precincts with addresses but no outline', () => {
       expect(built.report.noOutline).toEqual(['002'])
     })
+  })
+})
+
+describe('build, for an attributed layer with its points on the map', () => {
+  let built: Built
+
+  beforeEach(() => {
+    const county = { ...COUNTY, addresses: { ...COUNTY.addresses, precinct: (p: Record<string, unknown>) => text(p.PRECINCT) || undefined } }
+    built = build(county, [outline('1', square(0, 1)), outline('2', square(1, 2))], [
+      point('5 Main St 89402', 0.5, { PRECINCT: '1' }),
+      point('7 Main St 89402', 0.9, { PRECINCT: '2' }),
+      point('9 Main St 89402', 0.9, { PRECINCT: '2' }),
+      point('6 Oak St 89402', 1.1, { PRECINCT: '1' }),
+      point('4 Elm St 89402', 1.1, { PRECINCT: '1' }),
+      point('8 Oak St 89402', 1.5)
+    ])
+  })
+
+  it('answers with the county\'s own precinct, wherever the map puts the point', () => {
+    expect(JSON.parse(built.files.get('031/streets/89402.json')!)['MAIN ST']).toEqual([[5, 5, '0311'], [7, 9, '0312']])
+  })
+
+  it('counts where the two differ, by street, most first', () => {
+    expect([built.report.compared, built.report.differ, built.report.differStreets]).toEqual([5, 4, [['MAIN ST 89402', 2], ['ELM ST 89402', 1], ['OAK ST 89402', 1]]])
+  })
+
+  it('places an address with no precinct of its own on the map', () => {
+    expect(JSON.parse(built.files.get('031/streets/89402.json')!)['OAK ST']).toContainEqual([8, 8, '0312'])
   })
 })
 
