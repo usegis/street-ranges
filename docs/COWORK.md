@@ -19,7 +19,8 @@ notes cover only what it does and how it's kept.
 ## How it's kept
 
 - `make check` lints, type-checks and runs the specs at 100% coverage, on made-up counties with no network. Run it
-  before every commit.
+  before every commit. GitHub runs it too, on each push to `main` and each pull request (`ci.yml`).
+- The specs find counties by their files, so a new county needs only its file and a spec for its `read()`.
 - Each county is one file in `counties/`, named `<state>-<county code>-<name>.ts`, with a spec for its `read()`.
 - A county's three-digit Census code is its key: it names the folder and starts each precinct number, as in
   `nv-031-8110`. The build finds each file in `counties/` by name, and stops if the codes inside don't match it.
