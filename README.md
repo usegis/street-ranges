@@ -32,8 +32,8 @@ Inyo County: 11,097 of 11,238 addresses placed in a precinct (98.7%)
 ```
 
 The report names the streets where the two differ, which are worth a look. Next to a precinct line, a point can land on
-the wrong side, and the list is the better answer. Far from one, two towns may share a street address, such as 201 S
-Main St, so check the zipcode.
+the wrong side, and the list is the better answer. Far from one, two towns may share a street
+address, so check the zipcode.
 
 The first run downloads the county's two layers into `sources/` (a few seconds for Inyo), and later runs reuse them;
 add `--fresh` to download again. The files go to `out/ca/counties/`, in the layout precinct-lookup reads:
