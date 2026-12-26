@@ -14,11 +14,11 @@ const COUNTY: County = {
   stateName: 'Nevada',
   stateFips: '32',
   fips: '031',
-  key: '31',
   name: 'Test County',
-  precincts: { url: 'https://example.test/precincts', number: (p) => text(p.PREC) },
+  precincts: { url: 'https://example.test/precincts', fields: ['PREC'], number: (p) => text(p.PREC) },
   addresses: {
     url: 'https://example.test/addresses',
+    fields: ['ADDRESS'],
     read: (p) => {
       const line = text(p.ADDRESS).match(/^(\d+) (.+) (\d{5})$/)
       return line ? { number: Number(line[1]), street: line[2], zip: line[3] } : undefined
@@ -34,7 +34,7 @@ describe('build', () => {
   let built: Built
 
   const file = (path: string) => built.files.get(path)
-  const streets = (zip: string) => JSON.parse(file(`31/streets/${zip}.json`)!)
+  const streets = (zip: string) => JSON.parse(file(`031/streets/${zip}.json`)!)
 
   beforeEach(() => {
     county = COUNTY
@@ -49,20 +49,20 @@ describe('build', () => {
     beforeEach(run)
 
     it('places each address in the outline around it, with the street as the lookup spells it', () => {
-      expect(streets('89402')).toEqual({ 'STATE ROUTE 28': [[5, 7, '318110'], [9, 9, '318111']] })
+      expect(streets('89402')).toEqual({ 'STATE ROUTE 28': [[5, 7, '0318110'], [9, 9, '0318111']] })
     })
 
     it('writes one range to a line', () => {
-      expect(file('31/streets/89402.json')).toBe('{\n  "STATE ROUTE 28": [\n    [5, 7, "318110"],\n    [9, 9, "318111"]\n  ]\n}\n')
+      expect(file('031/streets/89402.json')).toBe('{\n  "STATE ROUTE 28": [\n    [5, 7, "0318110"],\n    [9, 9, "0318111"]\n  ]\n}\n')
     })
 
     it('outlines each precinct in each zipcode it has addresses in', () => {
-      expect(JSON.parse(file('31/shapes/89402.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8110', '8111'])
-      expect(JSON.parse(file('31/shapes/89451.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8111'])
+      expect(JSON.parse(file('031/shapes/89402.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8110', '8111'])
+      expect(JSON.parse(file('031/shapes/89451.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8111'])
     })
 
     it('names one zipcode for each precinct, for links', () => {
-      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
+      expect(JSON.parse(file('031/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
     })
 
     it('lists the county and its zipcodes for index.json', () => {
@@ -70,7 +70,7 @@ describe('build', () => {
     })
 
     it('writes the disclaimer', () => {
-      expect(file('31/DISCLAIMER.txt')).toBe(disclaimer(county))
+      expect(file('031/DISCLAIMER.txt')).toBe(disclaimer(county))
     })
 
     it('counts every address placed', () => {
@@ -83,6 +83,21 @@ describe('build', () => {
 
     it('flags a zipcode with few addresses', () => {
       expect(built.report.fewHomes).toEqual([['89402', 3]])
+    })
+  })
+
+  context('with a county code that needs all three digits', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, fips: '510' }
+      run()
+    })
+
+    it('files the county under its code, which starts each precinct number', () => {
+      expect(JSON.parse(file('510/streets/89402.json')!)).toEqual({ 'STATE ROUTE 28': [[5, 7, '5108110'], [9, 9, '5108111']] })
+    })
+
+    it('names its outlines by their number alone', () => {
+      expect(JSON.parse(file('510/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
     })
   })
 
@@ -109,7 +124,7 @@ describe('build', () => {
     })
 
     it('names both precincts for an address in the overlap', () => {
-      expect(streets('89402')['STATE ROUTE 28']).toContainEqual([5, 5, '318110', '318112'])
+      expect(streets('89402')['STATE ROUTE 28']).toContainEqual([5, 5, '0318110', '0318112'])
     })
 
     it('counts the overlap and the range naming two', () => {
@@ -125,7 +140,7 @@ describe('build', () => {
     })
 
     it('joins a precinct drawn in more than one piece', () => {
-      expect(JSON.parse(file('31/shapes/89451.json')!).features[0].geometry.type).toBe('MultiPolygon')
+      expect(JSON.parse(file('031/shapes/89451.json')!).features[0].geometry.type).toBe('MultiPolygon')
       expect(built.report.repeated).toEqual(['8111'])
     })
 
@@ -151,7 +166,11 @@ describe('build', () => {
     })
 
     it('takes each address\'s precinct from the county, wherever its point is', () => {
-      expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '31001'], [7, 7, '31002']])
+      expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '031001'], [7, 7, '031002']])
+    })
+
+    it('has nothing to compare, with every point off the map', () => {
+      expect(built.report.compared).toBe(0)
     })
 
     it('counts an address with no precinct as outside', () => {
@@ -159,11 +178,113 @@ describe('build', () => {
     })
 
     it('names its outlines without the zeros in front, as the lookup does', () => {
-      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 1: '89402' })
+      expect(JSON.parse(file('031/shapes/index.json')!)).toEqual({ 1: '89402' })
     })
 
     it('lists precincts with addresses but no outline', () => {
       expect(built.report.noOutline).toEqual(['002'])
+    })
+  })
+})
+
+describe('build, for an attributed layer with its points on the map', () => {
+  let built: Built
+
+  beforeEach(() => {
+    const county = { ...COUNTY, addresses: { ...COUNTY.addresses, precinct: (p: Record<string, unknown>) => text(p.PRECINCT) || undefined } }
+    built = build(county, [outline('1', square(0, 1)), outline('2', square(1, 2))], [
+      point('5 Main St 89402', 0.5, { PRECINCT: '1' }),
+      point('7 Main St 89402', 0.9, { PRECINCT: '2' }),
+      point('9 Main St 89402', 0.9, { PRECINCT: '2' }),
+      point('6 Oak St 89402', 1.1, { PRECINCT: '1' }),
+      point('4 Elm St 89402', 1.1, { PRECINCT: '1' }),
+      point('8 Oak St 89402', 1.5)
+    ])
+  })
+
+  it('answers with the county\'s own precinct, wherever the map puts the point', () => {
+    expect(JSON.parse(built.files.get('031/streets/89402.json')!)['MAIN ST']).toEqual([[5, 5, '0311'], [7, 9, '0312']])
+  })
+
+  it('counts where the two differ, by street, most first', () => {
+    expect([built.report.compared, built.report.differ, built.report.differStreets]).toEqual([5, 4, [['MAIN ST 89402', 2], ['ELM ST 89402', 1], ['OAK ST 89402', 1]]])
+  })
+
+  it('places an address with no precinct of its own on the map', () => {
+    expect(JSON.parse(built.files.get('031/streets/89402.json')!)['OAK ST']).toContainEqual([8, 8, '0312'])
+  })
+})
+
+describe('build, with an attributed list from a file', () => {
+  let rows: Array<Record<string, unknown>> | undefined
+  let built: Built
+
+  const county: County = {
+    ...COUNTY,
+    list: {
+      file: 'list.csv',
+      source: 'https://example.test/downloads',
+      read: (row) => row.NUMBER ? { number: Number(row.NUMBER), street: text(row.STREET), zip: '89402', precinct: text(row.PRECINCT) } : undefined
+    }
+  }
+  const run = () => {
+    built = build(county, [outline('1', square(0, 1)), outline('2', square(1, 2)), outline('4', square(0.2, 0.3))], [
+      point('5 Main St 89402', 0.5), point('7 Main St 89402', 0.5), point('9 Main St 89402', 1.5), point('11 Main St 89402', 1.5), point('3 Oak St 89402', 1.5), point('13 Main St 89402', 0.25)
+    ], rows)
+  }
+  const streets = () => JSON.parse(built.files.get('031/streets/89402.json')!)
+
+  beforeEach(() => {
+    rows = [
+      { NUMBER: '5', STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '9', STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '13', STREET: 'Main Street', PRECINCT: '3' },
+      { STREET: 'Main Street', PRECINCT: '1' },
+      { NUMBER: '15', STREET: 'Main Street', PRECINCT: '' }
+    ]
+  })
+
+  context('before anyone has saved the file', () => {
+    beforeEach(() => {
+      rows = undefined
+      run()
+    })
+
+    it('places every address on the map', () => {
+      expect(streets()['MAIN ST'].slice(0, 2)).toEqual([[5, 7, '0311'], [9, 11, '0312']])
+    })
+
+    it('leaves the list out of the report and the sources', () => {
+      expect([built.report.list, built.files.get('031/DISCLAIMER.txt')]).toEqual([undefined, disclaimer(county)])
+    })
+  })
+
+  context('with the file', () => {
+    beforeEach(run)
+
+    it('answers from the list, wherever the map puts the address', () => {
+      expect(streets()['MAIN ST']).toEqual([[5, 9, '0311'], [11, 11, '0312'], [13, 13, '0313']])
+    })
+
+    it('fills in the addresses the list leaves out from the address points', () => {
+      expect(streets()['OAK ST']).toEqual([[3, 3, '0312']])
+      expect(built.report.list).toEqual({ rows: 5, unreadable: 2, filled: 2 })
+    })
+
+    it('says where the list and the map differ', () => {
+      expect([built.report.compared, built.report.differ, built.report.differStreets]).toEqual([4, 2, [['MAIN ST 89402', 2]]])
+    })
+
+    it('counts no overlap where the list has the answer', () => {
+      expect(built.report.overlapping).toBe(0)
+    })
+
+    it('lists a precinct on the list with no outline', () => {
+      expect(built.report.noOutline).toEqual(['3'])
+    })
+
+    it('names the list\'s web page in the disclaimer', () => {
+      expect(built.files.get('031/DISCLAIMER.txt')).toContain('Attributed list: https://example.test/downloads\n')
     })
   })
 })

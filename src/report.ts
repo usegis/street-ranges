@@ -8,8 +8,23 @@ export const percent = (n: number, of: number) => `${(100 * n / Math.max(of, 1))
 // The report as lines to print: what was built, then each warning that applies, with what to look into.
 export function summarize (name: string, report: Report): string[] {
   const headline = `${name}: ${report.placed.toLocaleString('en-US')} of ${report.addresses.toLocaleString('en-US')} addresses placed in a precinct (${percent(report.placed, report.addresses)})`
-  return [headline, ...warnings(report).map((warning) => `  ! ${warning}`)]
+  return [headline, ...fromList(report), ...agreement(report).map((line) => `  ${line}`), ...streets(report), ...warnings(report).map((warning) => `  ! ${warning}`)]
 }
+
+// How often the county's own precinct for an address is also the one the map has there.
+export function agreement ({ compared, differ }: Report): string[] {
+  if (compared === 0) return []
+  const same = `The county's list and its map agree on ${(compared - differ).toLocaleString('en-US')} of ${compared.toLocaleString('en-US')} addresses (${percent(compared - differ, compared)}).`
+  return [differ === 0 ? same : `${same} The list is the answer for the other ${differ.toLocaleString('en-US')}.`]
+}
+
+const fromList = ({ list }: Report) => list
+  ? [`  ${list.rows.toLocaleString('en-US')} rows read from the attributed list. Address points filled in ${list.filled.toLocaleString('en-US')} addresses it leaves out.`]
+  : []
+
+// A few are normal. A whole street may mean a number is being read wrong, or one source is older.
+const streets = ({ differStreets }: Report) =>
+  differStreets.length ? [`  Streets where they differ: ${list(differStreets.map(([street, n]) => `${street} (${n})`))}`] : []
 
 // Each warning that applies, as a sentence: what the simple approach couldn't settle, and what to look into.
 export function warnings (report: Report): string[] {
@@ -20,6 +35,8 @@ export function warnings (report: Report): string[] {
   }
   warn(report.unreadable, 'address couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.',
     'addresses couldn\'t be read (no house number, street or zipcode). Check the county\'s read() in its config.')
+  warn(report.list?.unreadable ?? 0, 'row of the list couldn\'t be read (no house number, street, zipcode or precinct). Check the list\'s read() in the county\'s config.',
+    'rows of the list couldn\'t be read (no house number, street, zipcode or precinct). Check the list\'s read() in the county\'s config.')
   warn(report.outside, 'address is outside every precinct outline. It may be just past the county line, or the outlines may have a gap.',
     'addresses are outside every precinct outline. They may be just past the county line, or the outlines may have gaps.')
   warn(report.overlapping, 'address is inside two outlines, so the outlines overlap. The lookup says "may be in either" there.',

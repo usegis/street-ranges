@@ -7,12 +7,43 @@ describe('summarize', () => {
   const lines = () => summarize('Washoe County', report)
 
   beforeEach(() => {
-    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
+    report = { addresses: 2000, placed: 2000, unreadable: 0, outside: 0, overlapping: 0, split: 0, compared: 0, differ: 0, differStreets: [], noOutline: [], unused: [], repeated: [], unusual: [], fewHomes: [] }
   })
 
   context('when everything was placed', () => {
     it('says so in one line', () => {
       expect(lines()).toEqual(['Washoe County: 2,000 of 2,000 addresses placed in a precinct (100.0%)'])
+    })
+  })
+
+  context('when the county gives each address its precinct', () => {
+    beforeEach(() => {
+      report = { ...report, compared: 1990 }
+    })
+
+    it('says how many the map agrees with', () => {
+      expect(lines().slice(1)).toEqual(['  The county\'s list and its map agree on 1,990 of 1,990 addresses (100.0%).'])
+    })
+
+    it('names the streets where they differ', () => {
+      report = { ...report, differ: 3, differStreets: [['MAIN ST 89402', 2], ['ELM ST 89402', 1]] }
+      expect(lines().slice(1)).toEqual([
+        '  The county\'s list and its map agree on 1,987 of 1,990 addresses (99.8%). The list is the answer for the other 3.',
+        '  Streets where they differ: MAIN ST 89402 (2), ELM ST 89402 (1)'
+      ])
+    })
+  })
+
+  context('with an attributed list from a file', () => {
+    beforeEach(() => {
+      report = { ...report, list: { rows: 1800, unreadable: 2, filled: 250 } }
+    })
+
+    it('says what the list gave, what the address points added, and what it couldn\'t read', () => {
+      expect(lines().slice(1)).toEqual([
+        '  1,800 rows read from the attributed list. Address points filled in 250 addresses it leaves out.',
+        '  ! 2 rows of the list couldn\'t be read (no house number, street, zipcode or precinct). Check the list\'s read() in the county\'s config.'
+      ])
     })
   })
 

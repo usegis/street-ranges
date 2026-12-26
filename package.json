@@ -4,7 +4,9 @@
   "description": "A sample build that turns a county's public precinct and address layers into the files precinct-lookup reads",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node src/cli.ts",
     "test": "vitest run --reporter=tree",
@@ -12,7 +14,7 @@
     "check": "eslint . && tsc --noEmit && vitest run --coverage --reporter=dot"
   },
   "dependencies": {
-    "precinct-lookup": "^0.5.0"
+    "precinct-lookup": "^0.6.2"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",

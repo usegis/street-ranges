@@ -16,21 +16,37 @@ npm install
 ```
 
 ```bash
-npm run build -- nv-031-washoe
+npm run build -- ca-027-inyo
 ```
 
-The first run downloads the county's two layers into `sources/` (a minute or two for Washoe), and later runs reuse them;
-add `--fresh` to download again. The files go to `out/nv/counties/`, in the layout precinct-lookup reads:
+That one step builds Inyo County, California, from two public layers. Its address layer gives each address a location
+and a precinct, so the build does all three parts:
+
+1. **Reads the precinct map,** the outline of each precinct.
+2. **Reads the addresses,** each with the precinct the county gives it. An address without one is placed on the map.
+3. **Compares the two,** and writes the files.
+
+```text
+Inyo County: 11,097 of 11,238 addresses placed in a precinct (98.7%)
+  The county's list and its map agree on 11,061 of 11,097 addresses (99.7%). The list is the answer for the other 36.
+```
+
+The report names the streets where the two differ, which are worth a look. Next to a precinct line, a point can land on
+the wrong side, and the list is the better answer. Far from one, two towns may share a street
+address, so check the zipcode.
+
+The first run downloads the county's two layers into `sources/` (a few seconds for Inyo), and later runs reuse them;
+add `--fresh` to download again. The files go to `out/ca/counties/`, in the layout precinct-lookup reads:
 
 | File | What it holds |
 | --- | --- |
 | `index.json` | Each county's name and zipcodes |
-| `31/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
-| `31/shapes/<zip>.json` | The outline of each precinct in that zipcode |
-| `31/shapes/index.json` | A zipcode for each precinct, for links |
-| `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
+| `027/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
+| `027/shapes/<zip>.json` | The outline of each precinct in that zipcode |
+| `027/shapes/index.json` | A zipcode for each precinct, for links |
+| `027/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
-Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
+Each build also writes the county's page, `out/ca/docs/inyo.md`: how its files were built, the build's
 report, and each precinct linked to the lookup's map, ready to publish beside the files. Each precinct gets a short
 description from the Census Bureau's [TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
 maps, which cover every state: its towns, then the highways, roads and lakes mostly inside it, as in "Reno, near
@@ -42,16 +58,68 @@ Point the package at that folder, wherever you serve it:
 ```ts
 import { lookup, remoteSource } from 'precinct-lookup'
 
-const answer = await lookup('5 State Route 28, Crystal Bay, NV 89402', remoteSource('https://example.org/nv/counties/'))
-// answer.text is "8110: Washoe County"
+const answer = await lookup('168 N Edwards St, Independence, CA 93526', remoteSource('https://example.org/ca/counties/'))
+// answer.text is "5012: Inyo County"
 ```
 
-## The two demo counties
+## Add an attributed list
 
-Neither county's files are checked for accuracy; they're here to show how the build works.
+Most counties publish a precinct map and address points, with no precinct on each address. That's enough for a first
+build. An attributed list, which gives each address with its precinct, is the next step, and it often comes as a file:
+a download, or one the elections office sends on request. Monterey County shows both steps.
+
+**First, build from the map and the address points.** Each point gets the precinct it falls in:
+
+```bash
+npm run build -- ca-053-monterey
+```
+
+```text
+Monterey County: 143,492 of 144,827 addresses placed in a precinct (99.1%)
+```
+
+**Then add the list.** Download the street data from the county's
+[Voter Data and GIS Shape Files](https://www.countyofmonterey.gov/government/departments-a-h/elections/candidates/voter-data-and-gis-shape-files/)
+page, unzip it, and save `SGMJ001_Street_File.txt` in `sources/ca-053-monterey/`. Run the same command again:
+
+```text
+Monterey County: 143,493 of 144,827 addresses placed in a precinct (99.1%)
+  116,749 rows read from the attributed list. Address points filled in 15,598 addresses it leaves out.
+  The county's list and its map agree on 127,759 of 127,894 addresses (99.9%). The list is the answer for the other 135.
+```
+
+The list answers first, and the address points fill in what it leaves out. If the list and the map differ on a whole
+street, or a whole precinct, a number may be read wrong, or one of the two may be older.
+
+**For your own county's list,** add a `list` to its file, saying how to read a row:
+
+```ts
+list: {
+  file: 'addresses.csv',
+  source: 'https://example.gov/elections/downloads',
+  read: (row) => ({
+    number: Number(row.HOUSE_NO),
+    street: [row.PRE_DIR, row.STREET, row.TYPE].map(text).filter(Boolean).join(' '),
+    zip: text(row.ZIP),
+    precinct: text(row.PRECINCT)
+  })
+}
+```
+
+- **The file** can be separated by commas or tabs, with a row of headings. Git ignores `sources/`, so it stays on your
+  computer. Only what `read()` returns is used.
+- **A row can cover a run of house numbers:** add `high`, and `side` as `'odd'` or `'even'`.
+- **For an SGMJ001 street extract,** as Monterey's is, use the ready-made `streetExtract`.
+- **If the list is a layer,** as Inyo's is, add `precinct()` to `addresses` instead.
+
+## The demo counties
+
+None of these counties' files are checked for accuracy; they're here to show how the build works.
 
 | County | Its layers | How each address gets a precinct |
 | --- | --- | --- |
+| [Inyo County, California](counties/ca-027-inyo.ts) | A precinct map, and 11,238 address points with precincts | The county lists each address with its precinct, and the build checks it against the map |
+| [Monterey County, California](counties/ca-053-monterey.ts) | A precinct map, 144,827 address points, and a list to download | Each point is placed in the precinct outline around it, then the list answers first |
 | [Washoe County, Nevada](counties/nv-031-washoe.ts) | A precinct map and 268,552 address points | Each point is placed in the precinct outline around it |
 | [Yuma County, Arizona](counties/az-027-yuma.ts) | A precinct map and an election address list | The county lists each address with its precinct |
 
@@ -79,15 +147,19 @@ more than one piece, and precinct numbers with letters, dots or dashes, which ma
 
 ## Adding a county
 
-Copy one of the files in `counties/`, add it to `src/cli.ts`, and fill in:
+Copy one of the files in `counties/`, name it `<state>-<county code>-<name>.ts`, and fill in:
 
-- **Its state, the state's and county's Census codes, and a two-character key.** The key starts every precinct number and names the county's
-  folder.
+- **Its state, and the state's and county's Census codes.** The county's three-digit code starts every precinct number
+  and names the county's folder.
 - **The precinct layer,** and how to read a precinct's number from its fields.
 - **The address layer,** and how to read a house number, street and zipcode from each address's fields.
   If the county lists each address with its precinct, also say how to read the precinct, and the build skips
   placing points on the map.
+- **The fields to ask for** from each layer: every one you read, and no others.
 - **A short notice** for the disclaimer.
+
+The build finds the file by its name, so there's nothing else to edit. After changing a layer's fields, build with
+`--fresh` to download them.
 
 Then build it and read the report before trusting the files.
 
@@ -104,15 +176,13 @@ them county by county; this one reports them and moves on.
   `normalizeStreet()`, which handles the common cases, not every county's habits.
 - **Addresses with no zipcode,** or a zipcode that crosses a county or state line.
 - **Layers that can't page** (an older map server), or a county that publishes no layer at all, only a download.
-- **County codes with three digits:** precinct-lookup reads the first two characters of a precinct number as the
-  county, so a county like Carson City, Nevada (510) can't be built yet.
+- **A site that turns scripts away.** Yuma's server now asks for a browser, so its first build may stop with a 403.
 
 ## Contributing a county
 
 To have a county published in [usegis/data](https://github.com/usegis/data), send a pull request here with:
 
-- **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`, and its line
-  in `src/cli.ts`.
+- **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`.
 - **A spec for its `read()`,** with an address or two as the county writes them, in `spec/counties.spec.ts`.
 - **The county's own terms** in its notice, if it publishes any.
 - **The build's report,** pasted into the pull request.
