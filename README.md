@@ -170,6 +170,29 @@ more than one piece, and precinct numbers with letters, dots or dashes, which ma
 
 ## Adding a county
 
+Find the county's precinct and address layers, often on its open data or GIS page. A layer's address ends in
+`/FeatureServer/<n>` or `/MapServer/<n>`. Then see what each one holds:
+
+```bash
+npm run inspect -- https://maps.co.monterey.ca.us/server/rest/services/Hosted/Precinct_2025_08_13/FeatureServer/0
+```
+
+```text
+Precinct_2025_08_13: 472 outlines
+  The build can read it, up to 2,000 at a time.
+  Its county file needs order: 'fid'
+
+  fid            1 | 2 | 3
+  precinct       1S10011 | 1S10012 | 1S10013
+  voting_pre     1001 | 1002 | 1003
+  precinct_n     1001 1 Salinas 0 | 1001 2 Salinas 0 | 1001 3 Salinas 0
+  ...
+```
+
+It shows whether the build can read the layer, and each field with a few of its values, so you can tell which one holds
+the precinct number. Given a service with no layer number, it lists the layers. It reads an attributed list too, even
+in its zip: `npm run inspect -- ~/Downloads/list.zip`.
+
 Copy one of the files in `counties/`, name it `<state>-<county code>-<name>.ts`, and fill in:
 
 - **Its state, and the state's and county's Census codes.** The county's three-digit code starts every precinct number

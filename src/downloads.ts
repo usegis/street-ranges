@@ -46,7 +46,8 @@ export function findList (county: County, bytes: Buffer): Buffer | undefined {
 
 const ENOUGH = 100
 
-function unzipText (zip: Buffer): Buffer | undefined {
+// The table in a zip, whether it's named .txt or .csv.
+export function unzipText (zip: Buffer): Buffer | undefined {
   for (const suffix of ['.txt', '.csv', '.TXT', '.CSV']) {
     try {
       return unzip(zip, suffix)

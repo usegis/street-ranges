@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { readLayer, type Fetcher, type Pause } from './arcgis.ts'
+import { readLayer } from './arcgis.ts'
+import { fetcher, pause } from './server.ts'
 import { build, type Features } from './build.ts'
 import { readRows } from './list.ts'
 import { summarize } from './report.ts'
@@ -11,15 +12,6 @@ import { countyNames, loadCounty } from './counties.ts'
 
 const COUNTIES = countyNames()
 const USAGE = `Usage: npm run build -- <county> [--fresh]\nCounties: ${COUNTIES.join(', ')}`
-
-// Says what's asking, so a county's server log can tell what this is and where to read about it.
-const USER_AGENT = 'street-ranges/1.0 (precinct lookup files from public GIS layers; +https://github.com/usegis/street-ranges)'
-const fetcher: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'User-Agent': USER_AGENT } })
-
-const pause: Pause = (seconds) => new Promise((resolve) => {
-  console.log(`  no answer, asking again in ${seconds} seconds`)
-  setTimeout(resolve, seconds * 1000)
-})
 
 // A layer from sources/, or from the county's server the first time (and with --fresh), saved for next time.
 async function cached (path: string, load: () => Promise<Features>, fresh: boolean): Promise<Features> {
