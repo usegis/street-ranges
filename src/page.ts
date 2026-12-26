@@ -17,7 +17,8 @@ export function countyPage (county: County, { report, precincts }: Built, descri
   const title = `${county.name}, ${county.stateName}`
   const attributed = !!county.addresses.precinct
   const withList = !!report.list
-  const noun = attributed ? 'addresses' : 'address points'
+  const roads = !!county.addresses.sides
+  const noun = attributed ? 'addresses' : roads ? 'house numbers' : 'address points'
   const found = warnings(report)
   return [
     `# ${title}`,
@@ -28,7 +29,9 @@ export function countyPage (county: County, { report, precincts }: Built, descri
     ...(withList ? [`- **Attributed list:** each address with its precinct, from the county's public [list](${county.list!.source}). It answers first.`] : []),
     attributed
       ? `- **Addresses:** the county's public [address list](${county.addresses.url}), each address listed with its precinct.`
-      : `- **Addresses:** the county's public [address points](${county.addresses.url}), ${withList ? 'filling in what the list leaves out, each ' : 'each '}placed in the precinct outline around it.`,
+      : roads
+        ? `- **Addresses:** the house numbers along each block of the county's public [road centerlines](${county.addresses.url}), each placed beside its road, then in the precinct outline around it.`
+        : `- **Addresses:** the county's public [address points](${county.addresses.url}), ${withList ? 'filling in what the list leaves out, each ' : 'each '}placed in the precinct outline around it.`,
     ...(descriptions.size ? [`- **Precinct descriptions:** towns, roads and water from the Census Bureau's [TIGER ${TIGER_YEAR}](${TIGER_PAGE}) maps.`] : []),
     '',
     `This is a demo county, built by the [street-ranges](${REPO}) sample build and not checked for accuracy. To be sure of a precinct, ask the county's elections office.`,

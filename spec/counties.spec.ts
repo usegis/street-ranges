@@ -3,6 +3,7 @@ import yuma from '../counties/az-027-yuma.ts'
 import inyo from '../counties/ca-027-inyo.ts'
 import monterey from '../counties/ca-053-monterey.ts'
 import washoe from '../counties/nv-031-washoe.ts'
+import delaware from '../counties/pa-045-delaware.ts'
 import { countyNames, loadCounty } from '../src/counties.ts'
 import { text, withoutUnit } from '../src/county.ts'
 
@@ -24,11 +25,11 @@ describe('loadCounty', () => {
 
 describe('Inyo County', () => {
   it('splits a one-line address', () => {
-    expect(inyo.addresses.read({ FULL_ADDR: '350 W MARKET ST', zipcode: '93522' })).toEqual({ number: 350, street: 'W MARKET ST', zip: '93522' })
+    expect(inyo.addresses.read!({ FULL_ADDR: '350 W MARKET ST', zipcode: '93522' })).toEqual({ number: 350, street: 'W MARKET ST', zip: '93522' })
   })
 
   it('reads nothing from an address with no house number', () => {
-    expect(inyo.addresses.read({ FULL_ADDR: 'MARKET ST', zipcode: '93522' })).toBeUndefined()
+    expect(inyo.addresses.read!({ FULL_ADDR: 'MARKET ST', zipcode: '93522' })).toBeUndefined()
   })
 
   it('takes the precinct from each address, matching the outlines\' numbers', () => {
@@ -42,7 +43,7 @@ describe('Inyo County', () => {
 
 describe('Monterey County', () => {
   it('puts the street back together from its parts', () => {
-    expect(monterey.addresses.read({ NUMBER_: '226', PREFIX: null, STREET: 'LAUREL', SUFFIX: 'AVENUE', ZIP: '93950' })).toEqual({ number: 226, street: 'LAUREL AVENUE', zip: '93950' })
+    expect(monterey.addresses.read!({ NUMBER_: '226', PREFIX: null, STREET: 'LAUREL', SUFFIX: 'AVENUE', ZIP: '93950' })).toEqual({ number: 226, street: 'LAUREL AVENUE', zip: '93950' })
   })
 
   it('reads its precinct numbers, letters and all', () => {
@@ -52,7 +53,7 @@ describe('Monterey County', () => {
 
 describe('Washoe County', () => {
   it('puts the street back together from its parts', () => {
-    expect(washoe.addresses.read({ ADDNUM: 823, ADDNUMSUF: 'A', STDIRPRE: null, STREET: 'MOUNT ROSE', STTYPE: 'HWY', STDIRSUF: null, ZIP: '89451' }))
+    expect(washoe.addresses.read!({ ADDNUM: 823, ADDNUMSUF: 'A', STDIRPRE: null, STREET: 'MOUNT ROSE', STTYPE: 'HWY', STDIRSUF: null, ZIP: '89451' }))
       .toEqual({ number: 823, street: 'MOUNT ROSE HWY', zip: '89451' })
   })
 
@@ -63,11 +64,11 @@ describe('Washoe County', () => {
 
 describe('Yuma County', () => {
   it('splits a one-line address, leaving out the town', () => {
-    expect(yuma.addresses.read({ OriginalAd: '573 E 12TH ST SOMERTON 85350' })).toEqual({ number: 573, street: 'E 12TH ST', zip: '85350' })
+    expect(yuma.addresses.read!({ OriginalAd: '573 E 12TH ST SOMERTON 85350' })).toEqual({ number: 573, street: 'E 12TH ST', zip: '85350' })
   })
 
   it('reads nothing from a line it can\'t split', () => {
-    expect(yuma.addresses.read({ OriginalAd: 'E 12TH ST' })).toBeUndefined()
+    expect(yuma.addresses.read!({ OriginalAd: 'E 12TH ST' })).toBeUndefined()
   })
 
   it('takes the precinct from each address, matching the outlines\' numbers', () => {
@@ -76,6 +77,21 @@ describe('Yuma County', () => {
 
   it('has no precinct for an address without one', () => {
     expect(yuma.addresses.precinct!({ Precinct: null })).toBeUndefined()
+  })
+})
+
+describe('Delaware County', () => {
+  const block = { St_PreDir: 'West', St_PreTyp: ' ', St_Name: 'Front', St_PosTyp: 'Street', St_PosDir: ' ', FromAddr_L: 211, ToAddr_L: 201, Parity_L: 'O', PostCode_L: '19063', FromAddr_R: 0, ToAddr_R: 0, Parity_R: 'Z', PostCode_R: '19063' }
+
+  it('reads the house numbers on each side of a block', () => {
+    expect(delaware.addresses.sides!(block)).toEqual({
+      left: { from: 211, to: 201, side: 'odd', street: 'West Front Street', zip: '19063' },
+      right: { from: 0, to: 0, side: undefined, street: 'West Front Street', zip: '19063' }
+    })
+  })
+
+  it('reads its precinct numbers, without a stray space', () => {
+    expect(delaware.precincts.number({ precinctid: '04000SW -1' })).toBe('04000SW-1')
   })
 })
 

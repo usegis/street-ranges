@@ -3,6 +3,7 @@ import type { Built, Report } from '../src/build.ts'
 import { text, type County } from '../src/county.ts'
 import { countyPage, pageName } from '../src/page.ts'
 
+const none = { from: 0, to: 0, street: '', zip: '' }
 const COUNTY: County = {
   state: 'nv',
   stateName: 'Nevada',
@@ -61,6 +62,17 @@ describe('countyPage', () => {
     it('says so, and counts addresses rather than points', () => {
       expect(page()).toContain('of the county\'s addresses to a precinct')
       expect(page()).toContain('the county\'s public [address list](https://example.test/addresses), each address listed with its precinct.')
+    })
+  })
+
+  context('for a county with road centerlines', () => {
+    beforeEach(() => {
+      county = { ...county, addresses: { url: 'https://example.test/roads', fields: [], sides: () => ({ left: none, right: none }) } }
+    })
+
+    it('says the house numbers came from the roads', () => {
+      expect(page()).toContain('100.0% of the county\'s house numbers to a precinct')
+      expect(page()).toContain('- **Addresses:** the house numbers along each block of the county\'s public [road centerlines](https://example.test/roads), each placed beside its road, then in the precinct outline around it.\n')
     })
   })
 

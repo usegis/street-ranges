@@ -24,6 +24,16 @@ export interface Listed extends Address {
   side?: 'odd' | 'even'
 }
 
+// The house numbers on one side of a block of road, in the direction the road is drawn: from 211 to 201, say. Most sides
+// are all odd or all even; with no side given, it's every number. A side with no houses is from 0 to 0.
+export interface RoadSide {
+  from: number
+  to: number
+  side?: 'odd' | 'even'
+  street: string
+  zip: string
+}
+
 export type Properties = Record<string, unknown>
 
 export interface County {
@@ -43,7 +53,10 @@ export interface County {
   }
   addresses: Layer & {
     // One address from a feature's fields, or undefined when it can't be read (no house number, say).
-    read: (properties: Properties) => Address | undefined
+    read?: (properties: Properties) => Address | undefined
+    // When the county has no address points but its road centerlines have house numbers, the two sides of one block.
+    // The build works out where each house number is along the road. Use this in place of read.
+    sides?: (properties: Properties) => { left: RoadSide, right: RoadSide }
     // When the county lists each address with its precinct (an "attributed" address layer), the precinct from its
     // fields. Leave it out and the build places each address point in the precinct outline around it instead, as it
     // does for an address the layer has no precinct for.

@@ -9,7 +9,8 @@ notes cover only what it does and how it's kept.
 - **The simple, readable version.** It's free to drift from the private California build in ca-lookup, which keeps
   its county-by-county fixes. The README says the California build hasn't moved to this approach yet.
 - **Demo counties, not checked for accuracy.** Inyo is the whole process in one step, and Monterey adds an attributed
-  list as a second step. Washoe has address points alone, and Yuma a list alone. Their disclaimers say so.
+  list as a second step. Washoe has address points alone, and Yuma a list alone. Delaware County, Pennsylvania, has road
+  centerlines, and two towns with the same address in one zipcode. Their disclaimers say so.
 - **California's counties are numbered 1 to 58** in usegis/data and the lookup's links, not by Census code, so Inyo and
   Monterey have a `lookupKey` (`ca-14`, `ca-27`). Never import their built files into usegis/data's `ca/`.
 - **Code for showing, so longer comments are welcome** where they teach: what a step does, and what a county's data
@@ -34,6 +35,9 @@ notes cover only what it does and how it's kept.
 - Read only public layers, and only the fields the build uses. Nothing from a voter file
   goes in.
 - Woodie pushes, or says yes first.
+
+- Delaware County's layers come from Pennsylvania's PASDA server, which publishes no terms with them. Two pairs of its
+  outlines share a precinct ID, so each pair builds as one precinct.
 
 ## Waiting on
 
