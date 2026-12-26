@@ -55,6 +55,8 @@ export interface County {
     file: string
     // The web page it comes from.
     source: string
+    // The file's own link on that page, if it has one, so the fetch script can start the download in the browser.
+    download?: string
     // One row's address and precinct. Only what this returns is used; the rest of the row goes no further.
     read: (row: Properties) => Listed | undefined
   }

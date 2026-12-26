@@ -24,17 +24,19 @@ if (given) {
 }
 console.log(`\nDone. Build with it: npm run build -- ${name}`)
 
-// Many counties' sites only let a person's browser download, so a person does: this opens the page, waits for the file
-// to land in the downloads folder, and puts it away.
+// Many counties' sites only let a person's browser download, so this hands the link to theirs, waits for the
+// file to land in the downloads folder, and puts it away.
 async function fetchWithBrowser (downloads: string): Promise<void> {
   if (!existsSync(downloads)) stop(`There's no folder at ${downloads}. Say where your browser saves files with --downloads.`)
   const before = look(downloads)
-  console.log(`${county.name}'s list is on this page:\n  ${list!.source}\n`)
-  if (process.platform === 'darwin') {
-    spawn('open', [list!.source], { stdio: 'ignore' })
-    console.log('It\'s opening in your browser. Download the list there, and leave this running.')
+  const { source, download } = list!
+  const mac = process.platform === 'darwin'
+  if (mac) spawn('open', [download ?? source], { stdio: 'ignore' })
+  if (download) {
+    console.log(mac ? `Downloading ${county.name}'s list with your browser.` : `Open this link in your browser to download ${county.name}'s list:\n  ${download}`)
+    console.log(`If it doesn't start, download it from the county's page:\n  ${source}\n`)
   } else {
-    console.log('Open it in your browser, download the list, and leave this running.')
+    console.log(`${mac ? 'Opening' : 'Open'} the page with ${county.name}'s list in your browser. Download the list there:\n  ${source}\n`)
   }
   console.log('Press Control-C to stop.\n')
 
