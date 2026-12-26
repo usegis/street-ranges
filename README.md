@@ -233,6 +233,8 @@ To have a county published in [usegis/data](https://github.com/usegis/data), sen
 - **The county's own terms** in its notice, if it publishes any.
 - **The build's report,** pasted into the pull request.
 
+GitHub runs `make check` on each pull request, so run it first.
+
 We build each county ourselves from its live layers, read the report, and copy the files into usegis/data, where the
 next release includes them. That's why usegis/data takes no pull requests of built files: every file there comes from
 a build we ran, so we can say where it came from and refresh it later.
