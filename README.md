@@ -25,10 +25,10 @@ add `--fresh` to download again. The files go to `out/nv/counties/`, in the layo
 | File | What it holds |
 | --- | --- |
 | `index.json` | Each county's name and zipcodes |
-| `31/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
-| `31/shapes/<zip>.json` | The outline of each precinct in that zipcode |
-| `31/shapes/index.json` | A zipcode for each precinct, for links |
-| `31/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
+| `031/streets/<zip>.json` | Each street's ranges, `[low, high, precinct]`, on one side of the street |
+| `031/shapes/<zip>.json` | The outline of each precinct in that zipcode |
+| `031/shapes/index.json` | A zipcode for each precinct, for links |
+| `031/DISCLAIMER.txt` | Where the files came from, and that they're a demo |
 
 Each build also writes the county's page, `out/nv/docs/washoe.md`: how its files were built, the build's
 report, and each precinct linked to the lookup's map, ready to publish beside the files. Each precinct gets a short
@@ -79,15 +79,19 @@ more than one piece, and precinct numbers with letters, dots or dashes, which ma
 
 ## Adding a county
 
-Copy one of the files in `counties/`, add it to `src/cli.ts`, and fill in:
+Copy one of the files in `counties/`, name it `<state>-<county code>-<name>.ts`, and fill in:
 
-- **Its state, the state's and county's Census codes, and a two-character key.** The key starts every precinct number and names the county's
-  folder.
+- **Its state, and the state's and county's Census codes.** The county's three-digit code starts every precinct number
+  and names the county's folder.
 - **The precinct layer,** and how to read a precinct's number from its fields.
 - **The address layer,** and how to read a house number, street and zipcode from each address's fields.
   If the county lists each address with its precinct, also say how to read the precinct, and the build skips
   placing points on the map.
+- **The fields to ask for** from each layer: every one you read, and no others.
 - **A short notice** for the disclaimer.
+
+The build finds the file by its name, so there's nothing else to edit. After changing a layer's fields, build with
+`--fresh` to download them.
 
 Then build it and read the report before trusting the files.
 
@@ -104,15 +108,13 @@ them county by county; this one reports them and moves on.
   `normalizeStreet()`, which handles the common cases, not every county's habits.
 - **Addresses with no zipcode,** or a zipcode that crosses a county or state line.
 - **Layers that can't page** (an older map server), or a county that publishes no layer at all, only a download.
-- **County codes with three digits:** precinct-lookup reads the first two characters of a precinct number as the
-  county, so a county like Carson City, Nevada (510) can't be built yet.
+- **A site that turns scripts away.** Yuma's server now asks for a browser, so its first build may stop with a 403.
 
 ## Contributing a county
 
 To have a county published in [usegis/data](https://github.com/usegis/data), send a pull request here with:
 
-- **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`, and its line
-  in `src/cli.ts`.
+- **Its config** in `counties/`, named `<state>-<county code>-<name>.ts`, such as `ny-061-new-york.ts`.
 - **A spec for its `read()`,** with an address or two as the county writes them, in `spec/counties.spec.ts`.
 - **The county's own terms** in its notice, if it publishes any.
 - **The build's report,** pasted into the pull request.

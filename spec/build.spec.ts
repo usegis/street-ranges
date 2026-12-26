@@ -14,11 +14,11 @@ const COUNTY: County = {
   stateName: 'Nevada',
   stateFips: '32',
   fips: '031',
-  key: '31',
   name: 'Test County',
-  precincts: { url: 'https://example.test/precincts', number: (p) => text(p.PREC) },
+  precincts: { url: 'https://example.test/precincts', fields: ['PREC'], number: (p) => text(p.PREC) },
   addresses: {
     url: 'https://example.test/addresses',
+    fields: ['ADDRESS'],
     read: (p) => {
       const line = text(p.ADDRESS).match(/^(\d+) (.+) (\d{5})$/)
       return line ? { number: Number(line[1]), street: line[2], zip: line[3] } : undefined
@@ -34,7 +34,7 @@ describe('build', () => {
   let built: Built
 
   const file = (path: string) => built.files.get(path)
-  const streets = (zip: string) => JSON.parse(file(`31/streets/${zip}.json`)!)
+  const streets = (zip: string) => JSON.parse(file(`031/streets/${zip}.json`)!)
 
   beforeEach(() => {
     county = COUNTY
@@ -49,20 +49,20 @@ describe('build', () => {
     beforeEach(run)
 
     it('places each address in the outline around it, with the street as the lookup spells it', () => {
-      expect(streets('89402')).toEqual({ 'STATE ROUTE 28': [[5, 7, '318110'], [9, 9, '318111']] })
+      expect(streets('89402')).toEqual({ 'STATE ROUTE 28': [[5, 7, '0318110'], [9, 9, '0318111']] })
     })
 
     it('writes one range to a line', () => {
-      expect(file('31/streets/89402.json')).toBe('{\n  "STATE ROUTE 28": [\n    [5, 7, "318110"],\n    [9, 9, "318111"]\n  ]\n}\n')
+      expect(file('031/streets/89402.json')).toBe('{\n  "STATE ROUTE 28": [\n    [5, 7, "0318110"],\n    [9, 9, "0318111"]\n  ]\n}\n')
     })
 
     it('outlines each precinct in each zipcode it has addresses in', () => {
-      expect(JSON.parse(file('31/shapes/89402.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8110', '8111'])
-      expect(JSON.parse(file('31/shapes/89451.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8111'])
+      expect(JSON.parse(file('031/shapes/89402.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8110', '8111'])
+      expect(JSON.parse(file('031/shapes/89451.json')!).features.map((f: { id: string }) => f.id)).toEqual(['8111'])
     })
 
     it('names one zipcode for each precinct, for links', () => {
-      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
+      expect(JSON.parse(file('031/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
     })
 
     it('lists the county and its zipcodes for index.json', () => {
@@ -70,7 +70,7 @@ describe('build', () => {
     })
 
     it('writes the disclaimer', () => {
-      expect(file('31/DISCLAIMER.txt')).toBe(disclaimer(county))
+      expect(file('031/DISCLAIMER.txt')).toBe(disclaimer(county))
     })
 
     it('counts every address placed', () => {
@@ -83,6 +83,21 @@ describe('build', () => {
 
     it('flags a zipcode with few addresses', () => {
       expect(built.report.fewHomes).toEqual([['89402', 3]])
+    })
+  })
+
+  context('with a county code that needs all three digits', () => {
+    beforeEach(() => {
+      county = { ...COUNTY, fips: '510' }
+      run()
+    })
+
+    it('files the county under its code, which starts each precinct number', () => {
+      expect(JSON.parse(file('510/streets/89402.json')!)).toEqual({ 'STATE ROUTE 28': [[5, 7, '5108110'], [9, 9, '5108111']] })
+    })
+
+    it('names its outlines by their number alone', () => {
+      expect(JSON.parse(file('510/shapes/index.json')!)).toEqual({ 8110: '89402', 8111: '89402' })
     })
   })
 
@@ -109,7 +124,7 @@ describe('build', () => {
     })
 
     it('names both precincts for an address in the overlap', () => {
-      expect(streets('89402')['STATE ROUTE 28']).toContainEqual([5, 5, '318110', '318112'])
+      expect(streets('89402')['STATE ROUTE 28']).toContainEqual([5, 5, '0318110', '0318112'])
     })
 
     it('counts the overlap and the range naming two', () => {
@@ -125,7 +140,7 @@ describe('build', () => {
     })
 
     it('joins a precinct drawn in more than one piece', () => {
-      expect(JSON.parse(file('31/shapes/89451.json')!).features[0].geometry.type).toBe('MultiPolygon')
+      expect(JSON.parse(file('031/shapes/89451.json')!).features[0].geometry.type).toBe('MultiPolygon')
       expect(built.report.repeated).toEqual(['8111'])
     })
 
@@ -151,7 +166,7 @@ describe('build', () => {
     })
 
     it('takes each address\'s precinct from the county, wherever its point is', () => {
-      expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '31001'], [7, 7, '31002']])
+      expect(streets('89402')['STATE ROUTE 28']).toEqual([[5, 5, '031001'], [7, 7, '031002']])
     })
 
     it('counts an address with no precinct as outside', () => {
@@ -159,7 +174,7 @@ describe('build', () => {
     })
 
     it('names its outlines without the zeros in front, as the lookup does', () => {
-      expect(JSON.parse(file('31/shapes/index.json')!)).toEqual({ 1: '89402' })
+      expect(JSON.parse(file('031/shapes/index.json')!)).toEqual({ 1: '89402' })
     })
 
     it('lists precincts with addresses but no outline', () => {

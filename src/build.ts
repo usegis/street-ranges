@@ -87,7 +87,7 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
     if (precincts.length > 1) report.overlapping++
     const street = normalizeStreet(address.street)
     for (const precinct of precincts) {
-      homes.add(address.zip, street, address.number, county.key + precinct)
+      homes.add(address.zip, street, address.number, county.fips + precinct)
       listed.add(precinct)
     }
     perZip.set(address.zip, (perZip.get(address.zip) ?? 0) + 1)
@@ -98,9 +98,12 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
   const files = new Map<string, string>()
   const zipsOf = new Map<string, Set<string>>()
   for (const [zip, streets] of byZip) {
-    files.set(`${county.key}/streets/${zip}.json`, streetsFile(streets))
+    files.set(`${county.fips}/streets/${zip}.json`, streetsFile(streets))
     for (const [,, ...precincts] of Object.values(streets).flat()) {
-      for (const precinct of precincts) zipsOf.set(precinct!.slice(2), (zipsOf.get(precinct!.slice(2)) ?? new Set()).add(zip))
+      for (const precinct of precincts) {
+        const number = precinct!.slice(county.fips.length)
+        zipsOf.set(number, (zipsOf.get(number) ?? new Set()).add(zip))
+      }
     }
     report.split += Object.values(streets).flat().filter((range) => range.length === 4).length
   }
@@ -112,11 +115,11 @@ export function build (county: County, precinctFeatures: Features, addressFeatur
     for (const zip of zipsOf.get(number)!) featuresByZip.set(zip, [...(featuresByZip.get(zip) ?? []), feature])
   }
   for (const [zip, features] of [...featuresByZip].sort()) {
-    files.set(`${county.key}/shapes/${zip}.json`, `{"type":"FeatureCollection","features":[\n${features.join(',\n')}\n]}\n`)
+    files.set(`${county.fips}/shapes/${zip}.json`, `{"type":"FeatureCollection","features":[\n${features.join(',\n')}\n]}\n`)
   }
   const index = Object.fromEntries(drawn.map((number) => [shapeId(number), [...zipsOf.get(number)!].sort()[0]]))
-  files.set(`${county.key}/shapes/index.json`, JSON.stringify(index, null, 0).replace(/,/g, ',\n') + '\n')
-  files.set(`${county.key}/DISCLAIMER.txt`, disclaimer(county))
+  files.set(`${county.fips}/shapes/index.json`, JSON.stringify(index, null, 0).replace(/,/g, ',\n') + '\n')
+  files.set(`${county.fips}/DISCLAIMER.txt`, disclaimer(county))
 
   report.noOutline = [...listed].filter((number) => !shapes.has(number)).sort()
   report.unused = [...shapes.keys()].filter((number) => !listed.has(number)).sort()

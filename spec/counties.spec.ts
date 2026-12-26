@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { yuma } from '../counties/az-027-yuma.ts'
-import { washoe } from '../counties/nv-031-washoe.ts'
+import yuma from '../counties/az-027-yuma.ts'
+import washoe from '../counties/nv-031-washoe.ts'
+import { countyNames, loadCounty } from '../src/counties.ts'
 import { text } from '../src/county.ts'
+
+describe('countyNames', () => {
+  it('lists every file in counties/', () => {
+    expect(countyNames()).toEqual(['az-027-yuma', 'nv-031-washoe'])
+  })
+})
+
+describe('loadCounty', () => {
+  it('reads each county, whose file is named for its state and code', async () => {
+    expect((await Promise.all(countyNames().map((name) => loadCounty(name)))).map((c) => c.name)).toEqual(['Yuma County', 'Washoe County'])
+  })
+
+  it('stops at a copied file that still has the other county\'s code', async () => {
+    await expect(loadCounty('nv-510-copied', new URL('./fixtures/', import.meta.url))).rejects.toThrow('counties/nv-510-copied.ts says it\'s Washoe County, nv-031.')
+  })
+})
 
 describe('Washoe County', () => {
   it('puts the street back together from its parts', () => {

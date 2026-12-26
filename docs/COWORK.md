@@ -19,18 +19,18 @@ notes cover only what it does and how it's kept.
 - `make check` lints, type-checks and runs the specs at 100% coverage, on made-up counties with no network. Run it
   before every commit.
 - Each county is one file in `counties/`, named `<state>-<county code>-<name>.ts`, with a spec for its `read()`.
+- A county's three-digit Census code is its key: it names the folder and starts each precinct number, as in
+  `nv-031-8110`. The build finds each file in `counties/` by name, and stops if the codes inside don't match it.
+- Since December 2026, Yuma's server answers scripts with a bot check (403), so it can't be downloaded fresh.
 - Built files never go in this repo (`out/` and `sources/` are ignored). usegis/data's `bin/import.sh out/<state>` copies
   a state's `counties/` and `docs/` in; that repo takes no pull requests of built files.
 - Precinct descriptions come from TIGER (#5): towns by the length of road in each, landmarks scored by how much of
   each is inside the precinct. Interstates (`I- 80`) and `State Hwy` names count as highways.
-- Read only public layers, and only the fields the build uses (#2 adds a `fields` list). Nothing from a voter file
+- Read only public layers, and only the fields the build uses. Nothing from a voter file
   goes in.
 - Woodie pushes, or says yes first.
 
 ## Waiting on
 
-- ca-lookup #54: state keys in the lookup and library. Until then a county's key is two characters (Washoe `31`,
-  Yuma `27`), so a three-digit county like Carson City (510) can't be built, and other states' files aren't in
-  usegis/data yet.
-- #1: `load()` and `fix()` hooks, only when a county needs them.
+- #1: a `fix()` hook, only when a county needs it.
 - #2: Washoe built from parcels too, compared with its address points, to show the pitfalls.

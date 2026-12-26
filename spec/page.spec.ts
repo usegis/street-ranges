@@ -8,10 +8,9 @@ const COUNTY: County = {
   stateName: 'Nevada',
   stateFips: '32',
   fips: '031',
-  key: '31',
   name: 'Washoe County',
-  precincts: { url: 'https://example.test/precincts', number: (p) => text(p.PREC) },
-  addresses: { url: 'https://example.test/addresses', read: () => undefined },
+  precincts: { url: 'https://example.test/precincts', fields: ['PREC'], number: (p) => text(p.PREC) },
+  addresses: { url: 'https://example.test/addresses', fields: [], read: () => undefined },
   notice: 'A demo county.'
 }
 
@@ -46,7 +45,7 @@ describe('countyPage', () => {
 
     it('lists each precinct, linked to its place in the lookup', () => {
       expect(page()).toContain('Washoe County, Nevada, has 2 precincts with addresses, each linked to the lookup\'s map:\n\n' +
-        '- [8110](https://usegis.org/lookup/#nv-31-8110)\n- [8111](https://usegis.org/lookup/#nv-31-8111)\n')
+        '- [8110](https://usegis.org/lookup/#nv-031-8110)\n- [8111](https://usegis.org/lookup/#nv-031-8111)\n')
     })
 
     it('ends with links to the state\'s page and Privacy', () => {
@@ -75,7 +74,7 @@ describe('countyPage', () => {
     })
 
     it('describes each precinct that has one', () => {
-      expect(page()).toContain('- [8110](https://usegis.org/lookup/#nv-31-8110): Reno, near Plumas St and Mt Rose St\n- [8111](https://usegis.org/lookup/#nv-31-8111)\n')
+      expect(page()).toContain('- [8110](https://usegis.org/lookup/#nv-031-8110): Reno, near Plumas St and Mt Rose St\n- [8111](https://usegis.org/lookup/#nv-031-8111)\n')
     })
   })
 
@@ -87,8 +86,8 @@ describe('countyPage', () => {
 
   context('for a precinct numbered with zeros in front', () => {
     it('links it without them, as the lookup names it', () => {
-      const yuma = countyPage({ ...county, state: 'az', key: '27' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, shapes: new Map(), precincts: ['037'] })
-      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-27-37)')
+      const yuma = countyPage({ ...county, state: 'az', fips: '027' }, { files: new Map(), entry: { name: '', zipcodes: [] }, report, shapes: new Map(), precincts: ['037'] })
+      expect(yuma).toContain('- [037](https://usegis.org/lookup/#az-027-37)')
     })
   })
 

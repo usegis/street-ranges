@@ -5,6 +5,8 @@ export interface Layer {
   url: string
   // The field to page through the layer in a steady order. Most layers have OBJECTID; some renamed it.
   order?: string
+  // The fields the build asks for: every one read below, and no others, since a layer can hold more than a build needs.
+  fields: string[]
 }
 
 // One address as the build reads it: a house number, a street name as the county writes it, and a zipcode.
@@ -18,14 +20,11 @@ export type Properties = Record<string, unknown>
 
 export interface County {
   // The state's two-letter abbreviation, its name and its two-digit Census (FIPS) code, and the county's three-digit one.
+  // The county's code starts every precinct number and names the county's folder.
   state: string
   stateName: string
   stateFips: string
   fips: string
-  // The two characters that start every precinct number and name the county's folder. precinct-lookup reads the
-  // first two characters of a precinct number as its county, so a county whose code needs three digits (Carson City,
-  // Nevada, is 510) can't be built until the lookup learns longer keys.
-  key: string
   name: string
   precincts: Layer & {
     // The precinct number from one outline's fields, as the county prints it.
